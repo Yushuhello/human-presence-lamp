@@ -1,0 +1,41 @@
+# ---- Python ----
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# ---- STM32 / Keil MDK ----
+Objects/
+Listings/
+build/
+Debug/
+Release/
+*.o
+*.d
+*.crf
+*.dep
+*.lnp
+*.lst
+*.map
+*.axf
+*.iex
+*.htm
+*.bak
+*.uvguix.*
+*.uvoptx
+*.scvd
+*.tra
+JLinkLog.txt
+
+# ---- STM32CubeIDE / PlatformIO / VS Code ----
+.pio/
+.vscode/
+.idea/
+*.launch
+*.ioc.bak
+
+# ---- OS ----
+.DS_Store
+Thumbs.db
+desktop.ini
