@@ -1,0 +1,45 @@
+
+=== JDY-31B UART probe v3 (TX=GPIO17, RX=GPIO18) ===
+RX GPIO18 level (pull-up, UART detached): 1
+RX GPIO18 level (plain input): 1
+--- 9600 command scan ---
+AT
+           -> 0 bytes: (none)
+AT+VERSION
+   -> 0 bytes: (none)
+AT+BAUD
+      -> 0 bytes: (none)
+AT+NAME
+      -> 0 bytes: (none)
+AT+LADDR
+     -> 0 bytes: (none)
+AT+PIN
+       -> 0 bytes: (none)
+AT+ENLOG
+     -> 0 bytes: (none)
+AT+STAT
+      -> 0 bytes: (none)
+AT+BLEEN1
+    -> 0 bytes: (none)
+AT+BLEEN1?
+   -> 0 bytes: (none)
+at
+           -> 0 bytes: (none)
+AT            -> 0 bytes: (none)
+AT
+            -> 0 bytes: (none)
+AT(no eol)     -> 0 bytes: (none)
+--- 9600 parity scan ---
+[9600 8N1] AT: 0B | AT+VERSION: 0B
+[9600 8E1] AT: 0B | AT+VERSION: 0B
+[9600 8O1] AT: 0B | AT+VERSION: 0B
+--- baud scan ---
+[baud 9600] AT: 0B (none) | AT+VERSION: 0B (none)
+[baud 115200] AT: 0B (none) | AT+VERSION: 0B (none)
+[baud 57600] AT: 0B (none) | AT+VERSION: 0B (none)
+[baud 38400] AT: 0B (none) | AT+VERSION: 0B (none)
+[baud 19200] AT: 0B (none) | AT+VERSION: 0B (none)
+[baud 4800] AT: 0B (none) | AT+VERSION: 0B (none)
+[baud 128000] AT: 0B (none) | AT+VERSION: 0B (none)
+[baud 230400] AT: 0B (none) | AT+VERSION: 0B (none)
+=== probe done; entering 9600 bridge mode ===

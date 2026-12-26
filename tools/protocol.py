@@ -33,6 +33,7 @@ LD_HEADER = b"\xF4\xF3\xF2\xF1"
 LD_TAIL = b"\xF8\xF7\xF6\xF5"
 LD_TYPE_ENGINEERING = 0x01
 LD_TYPE_NORMAL = 0x02
+LD_MAX_DATA_LEN = 64  # 只关心基础目标上报(13B)/常见工程帧；超过视为假帧头
 
 
 # ----------------------------- CRC8 ------------------------------
@@ -74,9 +75,9 @@ def pack_report(report: Report) -> bytes:
         raise ValueError(f"seq 非法: {report.seq}")
     if not 0 <= report.distance_cm <= 0xFFFF:
         raise ValueError(f"distance_cm 非法: {report.distance_cm}")
-    if not 0 <= report.moving_energy <= 255:
+    if not 0 <= report.moving_energy <= 100:
         raise ValueError(f"moving_energy 非法: {report.moving_energy}")
-    if not 0 <= report.static_energy <= 255:
+    if not 0 <= report.static_energy <= 100:
         raise ValueError(f"static_energy 非法: {report.static_energy}")
     if not 0 <= report.flags <= 255:
         raise ValueError(f"flags 非法: {report.flags}")
@@ -167,7 +168,7 @@ def _parse_ld2410c_payload(payload: bytes) -> dict:
 def parse_ld2410c_frames(buf: bytes) -> tuple[list[dict], bytes]:
     """从字节流中解析 LD2410C 上报帧，返回 (帧列表, 剩余字节)。
 
-    只解析基础目标信息（类型 0x02；工程模式 0x01 若长度 >= 13 也按基础字段解析）。
+    只解析基础目标信息（类型 0x02；工程模式 0x01 等其他类型忽略）。
     帧格式：F4 F3 F2 F1 | len(2, LE) | data(len) | F8 F7 F6 F5
     """
     frames: list[dict] = []
@@ -180,6 +181,9 @@ def parse_ld2410c_frames(buf: bytes) -> tuple[list[dict], bytes]:
         if n - idx < 6:
             return frames, buf[idx:]  # 连长度字段都没到齐
         length = int.from_bytes(buf[idx + 4 : idx + 6], "little")
+        if length > LD_MAX_DATA_LEN:
+            pos = idx + 1  # 假帧头，避免大长度把后续真帧卡住
+            continue
         total = 4 + 2 + length + 4
         if n - idx < total:
             return frames, buf[idx:]  # 半帧
@@ -188,7 +192,7 @@ def parse_ld2410c_frames(buf: bytes) -> tuple[list[dict], bytes]:
         if tail != LD_TAIL:
             pos = idx + 1
             continue
-        if length >= 13 and payload[0] in (LD_TYPE_NORMAL, LD_TYPE_ENGINEERING):
+        if length >= 13 and payload[0] == LD_TYPE_NORMAL:
             try:
                 frames.append(_parse_ld2410c_payload(payload))
             except ValueError:
@@ -202,7 +206,7 @@ def parse_ld2410c_frames(buf: bytes) -> tuple[list[dict], bytes]:
 def _self_test() -> None:
     # 1) CRC8 基本性质
     assert crc8(b"") == 0
-    assert 0 <= crc8(b"123456789") <= 255
+    assert crc8(b"123456789") == 0xF4  # CRC-8/SMBUS 标准校验值
 
     # 2) 无线帧打包/解包往返
     r = Report(seq=7, state=STATE_BOTH, distance_cm=185, moving_energy=64, static_energy=59, flags=FLAG_IN_WINDOW)
@@ -258,6 +262,25 @@ def _self_test() -> None:
     assert (f["state"], f["moving_distance_cm"], f["moving_energy"]) == (3, 73, 100)
     assert (f["static_distance_cm"], f["static_energy"], f["detection_distance_cm"]) == (63, 100, 32)
     assert rest == real[:7]
+
+    # 7) 假帧头（超大长度）不得卡住后续真帧；能量必须限制在 0..100
+    fake_hdr = LD_HEADER + (999).to_bytes(2, "little") + b"\x00" * 10
+    frames, rest = parse_ld2410c_frames(fake_hdr + ld_example)
+    assert len(frames) == 1 and frames[0]["state"] == STATE_STATIC and rest == b""
+    for field in ("moving_energy", "static_energy"):
+        try:
+            pack_report(Report(1, STATE_MOVING, 10, 101, 0))
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("energy > 100 未被拒绝")
+        break
+
+    # 8) 工程模式 0x01 应被忽略（不能按 0x02 布局误解析）
+    eng = bytearray(ld_example)
+    eng[6] = LD_TYPE_ENGINEERING
+    frames, rest = parse_ld2410c_frames(bytes(eng))
+    assert frames == [] and rest == b""
 
     print("all self-tests passed")
     print("wire frame demo:", frame.hex(" ").upper())

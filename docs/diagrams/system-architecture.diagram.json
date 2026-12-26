@@ -8,8 +8,8 @@
     "title": "Current status (2026-12-27)",
     "lines": [
       "M0 planning / M1 procurement done; M2 module tests in progress",
-      "ESP32-S3 on COM3; ble_scan.ino written, compile slow, not flashed yet",
-      "BLE link mode TBD after scan / GATT probe (Q-04 / Q-05)"
+      "ESP32-S3 (COM3): ble_scan verified (7 devices); UART bridge + probe v3 flashed",
+      "JDY-31B AT still silent (probe v3: 0 bytes); BLE link mode TBD (Q-04 / Q-05)"
     ]
   },
   "steps_label": "TX/RX flow",
@@ -190,8 +190,9 @@
             "title": "Progress (ESP32-S3)",
             "rows": [
               ["Port", "COM3 · native USB VID:PID 303A:1001"],
-              ["Written", "firmware/rx_esp32s3/ble_scan/ble_scan.ino"],
-              ["Pending", "Slow compile, not flashed; JDY-31B GATT UUID to enumerate"],
+              ["Verified", "ble_scan.ino flashed: 7 BLE devices found; bridge + UART loopback pass"],
+              ["Probe", "jdy_probe v3 flashed: CR/LF/8E1/8O1/bauds -> 0-byte replies"],
+              ["Pending", "JDY-31B AT no reply (hardware check); GATT UUID to enumerate"],
               ["TBD", "ESP32-S3 board variant / LED GPIO (Q-06)"]
             ]
           }

@@ -16,7 +16,7 @@
 
 static constexpr uint32_t SCAN_MS = 6000;
 
-static std::map<String, String> seen;  // addr -> payload hex (已打印过的最近载荷)
+static std::map<String, String> seen;  // addr -> payload hex|name (已打印过的最近广播)
 
 static String toHex(const uint8_t *data, size_t len) {
   static const char *hex = "0123456789ABCDEF";
@@ -36,15 +36,14 @@ static void onDeviceFound(const BLEAdvertisedDevice &dev) {
   const uint8_t *payload = dev.getPayload();
   String phex = payload ? toHex(payload, plen) : String();
 
+  // 名称通常来自 scan response：去重键必须同时包含载荷和名称，
+  // 否则先到的「无名称 ADV」会把后到的「带名称 scan response」吞掉。
+  String key = phex + "|" + (dev.haveName() ? dev.getName() : String());
   auto it = seen.find(addr);
-  if (it != seen.end() && it->second == phex && dev.haveName()) {
-    return;  // 同地址同载荷（已含名称）不重复打印
+  if (it != seen.end() && it->second == key) {
+    return;  // 同地址、同载荷、同名称才不重复打印
   }
-  // 名称通常来自 scan response；载荷变化或首次拿到名称时打印
-  if (it != seen.end() && it->second == phex && !dev.haveName()) {
-    return;
-  }
-  seen[addr] = phex;
+  seen[addr] = key;
 
   Serial.println("----------------------------------------");
   Serial.printf("ADDR : %s\n", addr.c_str());
@@ -82,7 +81,7 @@ static void onDeviceFound(const BLEAdvertisedDevice &dev) {
                     sdata ? toHex(sdata, slen).c_str() : "");
     }
   }
-  Serial.flush();
+  // BLE 回调运行在协议栈任务，禁止阻塞：不要在这里调用 Serial.flush()
 }
 
 void setup() {

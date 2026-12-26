@@ -9,7 +9,7 @@
  *   ESP32 GND       -> JDY GND
  *   ESP32 GPIO17    -> JDY RXD   (UART1 TX, 3.3V logic)
  *   ESP32 GPIO18    <- JDY TXD   (UART1 RX, 3.3V logic)
- *   ESP32 3V3       -/-> JDY EN  (leave EN floating = enabled)
+ *   ESP32 3V3       ->  JDY EN   (high = enabled / AT mode; unverified, try floating if no reply)
  *   JDY STATE       -> optional, not connected
  *
  * USB serial: 115200 baud (native USB Serial/JTAG, COM3 on this machine)
@@ -44,7 +44,6 @@ void setup() {
   Serial.println("USB-CDC 115200  <->  UART1 9600 8N1");
   Serial.println("GPIO17 (TX) -> JDY RXD | GPIO18 (RX) <- JDY TXD");
   Serial.println("Send AT commands with CRLF (\\r\\n): AT / AT+STAT / AT+BLEEN1");
-  Serial.flush();
 }
 
 void loop() {
@@ -66,7 +65,6 @@ void loop() {
   }
   if (m > 0) {
     Serial.write(buf, m);
-    Serial.flush();
   }
 
   delay(1);
