@@ -1,0 +1,248 @@
+{
+  "id": "704e27d7-db44-4f75-9111-80ad3f964ddb",
+  "title": "Human Presence Lamp · System Architecture & TX/RX Flow",
+  "subtitle": "STM32F103C8T6 + LD2410C + JDY-31B  ->  ESP32-S3 + LED  |  11-byte custom frame at 5 Hz",
+  "tag": "human-presence-lamp",
+  "theme": { "col_gap": 128 },
+  "note": {
+    "title": "Current status (2026-12-27)",
+    "lines": [
+      "M0 planning / M1 procurement done; M2 module tests in progress",
+      "ESP32-S3 on COM3; ble_scan.ino written, compile slow, not flashed yet",
+      "BLE link mode TBD after scan / GATT probe (Q-04 / Q-05)"
+    ]
+  },
+  "steps_label": "TX/RX flow",
+  "steps": [
+    [1, "TX: Sense & Frame"],
+    [2, "BLE Link"],
+    [3, "RX: Scan & Parse"],
+    [4, "LED Drive"]
+  ],
+  "columns": [
+    {
+      "id": "tx",
+      "title": "Transmitter (TX)",
+      "sub": "STM32F103C8T6 · LD2410C · JDY-31B | independent 5V supply",
+      "step": 1,
+      "status": "trial",
+      "width": 330,
+      "sections": [
+        {
+          "graph": {
+            "nodes": {
+              "radar": "LD2410C Radar",
+              "mcu": "STM32F103",
+              "ble": "JDY-31B"
+            },
+            "at": {
+              "radar": [0, 0],
+              "mcu": [1, 0],
+              "ble": [2, 0]
+            },
+            "links": [
+              ["radar", "mcu"],
+              ["mcu", "ble"]
+            ]
+          }
+        },
+        {
+          "tiles": [
+            {
+              "label": "LD2410C 24GHz Radar",
+              "sub": "UART 256000 8N1 · VCC 5V >200mA · OUT opt. PA0"
+            },
+            {
+              "label": "STM32F103C8T6",
+              "sub": "USART2 <- radar · USART1 -> BLE · RTC 3h daily window"
+            },
+            {
+              "label": "JDY-31B BLE Module",
+              "sub": "BLE 5.2 peripheral + SPP slave · VCC 5V · IO 3.3V · 9600 8N1"
+            }
+          ],
+          "cols": 1,
+          "label": "Core components"
+        },
+        {
+          "card": {
+            "title": "Wiring & schedule",
+            "rows": [
+              ["Radar UART", "USART2: PA3 <- radar TX | PA2 -> radar RX"],
+              ["BLE UART", "USART1: PA10 <- JDY TXD | PA9 -> JDY RXD"],
+              ["Power", "USB 5V >=1A; radar and JDY-31B both on 5V"],
+              ["Work window", "RTC alarm daily 19:00-22:00 (3h; Q-02 TBD)"],
+              ["Radar gating", "Phase 2: PA4 -> P-MOS high-side switch on 5V"]
+            ]
+          }
+        },
+        {
+          "text": "LD2410C frame: F4 F3 F2 F1 | Len(2B LE) | Data | F8 F7 F6 F5; type 0x02 carries State, moving/static distance and energy"
+        }
+      ],
+      "footer": "M3 TX firmware not started (currently M2)\nWiring: docs/03 §1 | Schedule: docs/01 §3.2",
+      "refs": [
+        { "kind": "file", "title": "Wiring guide §1", "path": "docs/03-接线说明.md", "start": 23, "end": 58 },
+        { "kind": "file", "title": "Project plan · RTC window", "path": "docs/01-项目规划.md", "start": 95, "end": 102 }
+      ]
+    },
+    {
+      "id": "link",
+      "title": "Wireless Link · 11-byte Frame",
+      "sub": "JDY-31B sends -> ESP32-S3 receives | 5 Hz (200 ms)",
+      "step": 2,
+      "status": "planned",
+      "width": 340,
+      "sections": [
+        {
+          "tiles": [
+            {
+              "label": "BLE 2.4 GHz",
+              "sub": "Advertising 100ms · +8dBm · ~60m; JDY-31B is peripheral only"
+            },
+            {
+              "label": "5 Hz TX cadence",
+              "sub": "Frame every 200ms; immediate resend on State change; State=0 heartbeat inside window"
+            },
+            {
+              "label": "Link mode TBD",
+              "sub": "Prefer connectionless advertising (Manufacturer Data); fallback BLE GATT pass-through",
+              "status": "planned"
+            }
+          ],
+          "cols": 1,
+          "label": "Wireless transport"
+        },
+        {
+          "card": {
+            "title": "Application frame (11 bytes)",
+            "rows": [
+              ["Offset 0-1", "A5 5A header"],
+              ["Offset 2", "Type = 0x01 (radar report)"],
+              ["Offset 3", "Seq: 0-255 wrap-around (loss stats)"],
+              ["Offset 4", "State: 0 none / 1 moving / 2 static / 3 both"],
+              ["Offset 5-6", "Distance: uint16 little-endian (cm)"],
+              ["Offset 7-8", "MovingEnergy / StaticEnergy (0-100)"],
+              ["Offset 9", "Flags: bit0 in work window · bit1 radar fault"],
+              ["Offset 10", "CRC8 over offsets 2..9, poly 0x07, init 0x00"]
+            ]
+          }
+        },
+        {
+          "text": "RX synchronizes by header A5 5A + fixed 11-byte length + CRC8; bad CRC or non-header bytes are ignored"
+        }
+      ],
+      "footer": "Q-04 full AT command sheet pending | Q-05 strict broadcast vs GATT pass-through TBD\nProtocol: docs/04 §2",
+      "refs": [
+        { "kind": "file", "title": "Protocol design §2", "path": "docs/04-通信协议设计.md", "start": 60, "end": 82 }
+      ]
+    },
+    {
+      "id": "rx",
+      "title": "Receiver (RX)",
+      "sub": "Existing ESP32-S3 (USB 5V · COM3 native USB)",
+      "step": 3,
+      "status": "building",
+      "width": 330,
+      "sections": [
+        {
+          "graph": {
+            "nodes": {
+              "scan": "BLE Scan",
+              "parse": "Frame Parser",
+              "ctrl": "Hold / Timeout"
+            },
+            "at": {
+              "scan": [0, 0],
+              "parse": [1, 0],
+              "ctrl": [2, 0]
+            },
+            "links": [
+              ["scan", "parse"],
+              ["parse", "ctrl"]
+            ]
+          }
+        },
+        {
+          "tiles": [
+            {
+              "label": "BLE Scan / Central",
+              "sub": "Active scan first; connect GATT pass-through if needed"
+            },
+            {
+              "label": "Sync + CRC8",
+              "sub": "Find A5 5A -> fixed 11B -> CRC8 check"
+            },
+            {
+              "label": "Hold / Timeout",
+              "sub": "LED_HOLD_MS=5000 · LINK_TIMEOUT_MS=2000"
+            },
+            {
+              "label": "LED Driver",
+              "sub": "GPIO4 -> 220ohm -> LED -> GND"
+            }
+          ],
+          "cols": 2,
+          "label": "Receiver duties"
+        },
+        {
+          "card": {
+            "title": "Progress (ESP32-S3)",
+            "rows": [
+              ["Port", "COM3 · native USB VID:PID 303A:1001"],
+              ["Written", "firmware/rx_esp32s3/ble_scan/ble_scan.ino"],
+              ["Pending", "Slow compile, not flashed; JDY-31B GATT UUID to enumerate"],
+              ["TBD", "ESP32-S3 board variant / LED GPIO (Q-06)"]
+            ]
+          }
+        }
+      ],
+      "footer": "M2 module tests in progress; M4 RX firmware pending\nSecond JDY-31B and RX STM32 are idle for now",
+      "refs": [
+        { "kind": "file", "title": "Wiring guide §2.3", "path": "docs/03-接线说明.md", "start": 137, "end": 146 },
+        { "kind": "file", "title": "BLE scan sketch", "path": "firmware/rx_esp32s3/ble_scan/ble_scan.ino", "start": 1, "end": 24 }
+      ]
+    },
+    {
+      "id": "led",
+      "title": "Actuation · LED & Timeout",
+      "sub": "Driven by the receiver's parsed state",
+      "step": 4,
+      "status": "planned",
+      "width": 300,
+      "sections": [
+        {
+          "card": {
+            "title": "Receiver behaviour rules",
+            "rows": [
+              ["Valid frame, State != 0", "Turn LED on immediately; refresh 5s hold timer"],
+              ["State = 0, hold not expired", "Keep LED on"],
+              ["State = 0, hold expired", "Turn LED off"],
+              ["No valid frame for 2s", "LED off; link-lost indicator blinks 2 Hz"],
+              ["Bad CRC / non-header", "Ignore; do not change current state"]
+            ]
+          }
+        },
+        {
+          "tiles": [
+            { "label": "LED_HOLD_MS", "sub": "5000 ms" },
+            { "label": "LINK_TIMEOUT_MS", "sub": "2000 ms" },
+            { "label": "Valid frame", "sub": "State / distance / energy" },
+            { "label": "Heartbeat frame", "sub": "State=0 sent inside window" }
+          ],
+          "cols": 2,
+          "label": "Key parameters"
+        }
+      ],
+      "footer": "GPIO4 active-high (final check: Q-06)\nBehaviour: docs/04 §3 | RX firmware M4 pending",
+      "refs": [
+        { "kind": "file", "title": "Protocol design §3", "path": "docs/04-通信协议设计.md", "start": 97, "end": 109 }
+      ]
+    }
+  ],
+  "links": [
+    { "id": "tx-link", "from": "tx", "to": "link", "label": "11B frame @ 5Hz", "start": "right", "end": "left" },
+    { "id": "link-rx", "from": "link", "to": "rx", "label": "BLE 2.4GHz (TBD)", "kind": "planned", "start": "right", "end": "left" },
+    { "id": "rx-led", "from": "rx", "to": "led", "label": "GPIO4", "start": "right", "end": "left" }
+  ]
+}
