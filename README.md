@@ -38,8 +38,8 @@
 
 ## 当前状态
 
-- **阶段**：M0 规划完成，M1 硬件已采购；蓝牙模块角色已核实；接收端确定用现有 **ESP32-S3**（BLE 扫描测试程序已烧录，待发现 JDY-31B 并确认广播载荷/GATT 服务）。
-- **已完成**：需求梳理、系统方案、接线表、通信协议、PC 端协议参考实现（自测通过）、GitHub 仓库、硬件采购、模块资料核实（见 [`docs/images/`](./docs/images/)）、系统架构与收发流程图（见 [`docs/diagrams/`](./docs/diagrams/)）、ESP32-S3 BLE 扫描测试程序（`firmware/rx_esp32s3/ble_scan/`，已烧录验证扫描）。
+- **阶段**：M0 规划完成，M1 硬件已采购；蓝牙模块角色已核实；接收端确定用现有 **ESP32-S3**（BLE 扫描测试程序已烧录，待发现 JDY-31B 并确认广播载荷/GATT 服务）；无 USB-TTL，改用 ESP32-S3 串口桥配置 JDY-31B。
+- **已完成**：需求梳理、系统方案、接线表、通信协议、PC 端协议参考实现（自测通过）、GitHub 仓库、硬件采购、模块资料核实（见 [`docs/images/`](./docs/images/)）、系统架构与收发流程图（见 [`docs/diagrams/`](./docs/diagrams/)）、ESP32-S3 BLE 扫描测试程序（`firmware/rx_esp32s3/ble_scan/`，已烧录验证扫描）、ESP32-S3↔JDY-31B 串口桥（`firmware/rx_esp32s3/jdy_bridge/`，已烧录验证开机横幅，接线见 [`docs/03`](./docs/03-接线说明.md) §2.4）。
 - **尚未开始**：STM32 固件（`firmware/tx`、`firmware/rx` 目录待建）、ESP32-S3 正式接收端固件（M4）、实物联调。
 
 ## ⚠️ 关键待确认问题
