@@ -38,7 +38,7 @@
 
 ## 当前状态
 
-- **阶段**：M2 模块单测进行中；硬件已采购，接收端确定为现有 **ESP32-S3（核心板 HW-678A/HW-678B，LED GPIO4；USB-UART 口 COM6）**；无 USB-TTL，改用 ESP32-S3 串口桥/探针配置 JDY-31B。当前阻塞：JDY-31B 发 AT 无任何回复（探针 v3 实测全 0 字节）→ 2026-12-31 决策下一步试 **EN 接地/对地脉冲后重测**；完整 AT/GATT 资料等用户稍后提供。
+- **阶段**：M2 模块单测进行中；硬件已采购，接收端确定为现有 **ESP32-S3（核心板 HW-678A/HW-678B，LED GPIO4；USB-UART 口 COM6）**；无 USB-TTL，改用 ESP32-S3 串口桥/探针配置 JDY-31B。当前进展：改接 5V 后 AT 已通，模块固件自报 **JDY-29-V1.3（OTA=0169）**；BLE 扫描到 `JDY-29`（ADDR 29:01:01:00:03:2f，RSSI -59 dBm，广播含 Flags 0x06 + Service UUID FFE0 + MFG 0x0190 数据 `88 A0 29 01 01 00 03 2F` + Local Name JDY-29，无自定义应用数据）。下一步 BLE GATT 连接测试（参考服务 FFE0 / 特征 FFE1）。
 - **已完成**：需求梳理、系统方案、接线表、通信协议、PC 端协议参考实现（自测通过）、GitHub 仓库、硬件采购、模块资料核实（见 [`docs/images/`](./docs/images/)）、系统架构与收发流程图（见 [`docs/diagrams/`](./docs/diagrams/)）、ESP32-S3 BLE 扫描程序（`firmware/rx_esp32s3/ble_scan/`，已烧录，早期扫到 7 个 BLE 设备（原始日志未存档））、ESP32-S3↔JDY-31B 串口桥与探针（`firmware/rx_esp32s3/jdy_bridge/`、`jdy_probe/`、`uart_diag/`）、子代理代码审查与问题修复（探针桥模式 bug、协议自测、文档矛盾）。
 - **尚未开始**：STM32 固件（`firmware/tx` 待建）、ESP32-S3 正式接收端固件（M4）、实物联调。
 
