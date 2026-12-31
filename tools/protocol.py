@@ -165,39 +165,91 @@ def _parse_ld2410c_payload(payload: bytes) -> dict:
     }
 
 
+def scan_ld2410c_frames(buf: bytes) -> tuple[list[tuple[dict, bytes]], bytes, dict]:
+    """从字节流中解析 LD2410C 上报帧，返回 ([(payload, raw_frame)], 剩余字节, stats)。
+
+    raw_frame 为完整原始帧（含帧头/长度/帧尾）。remaining 语义与
+    parse_ld2410c_frames 一致：保留半帧或末尾可能是帧头前缀的字节。
+    stats 含 bad_tail（帧尾非法的候选帧数）、junk_bytes（被跳过的垃圾字节数，
+    含假帧头跳过字节）、bad_len（长度超限导致的假帧头次数）。
+    只解析基础目标信息（类型 0x02；工程模式 0x01 等其他类型忽略）。
+    帧格式：F4 F3 F2 F1 | len(2, LE) | data(len) | F8 F7 F6 F5
+    """
+    frames: list[tuple[dict, bytes]] = []
+    stats = {"bad_tail": 0, "junk_bytes": 0, "bad_len": 0}
+    pos = 0
+    n = len(buf)
+    while True:
+        idx = buf.find(LD_HEADER, pos)
+        if idx < 0:
+            suffix = _partial_suffix(buf[pos:], LD_HEADER)
+            stats["junk_bytes"] += n - pos - len(suffix)
+            return frames, suffix, stats
+        if idx > pos:
+            stats["junk_bytes"] += idx - pos
+        if n - idx < 6:
+            return frames, buf[idx:], stats  # 连长度字段都没到齐
+        length = int.from_bytes(buf[idx + 4 : idx + 6], "little")
+        if length > LD_MAX_DATA_LEN:
+            stats["bad_len"] += 1
+            stats["junk_bytes"] += 1
+            pos = idx + 1  # 假帧头，避免大长度把后续真帧卡住
+            continue
+        total = 4 + 2 + length + 4
+        if n - idx < total:
+            return frames, buf[idx:], stats  # 半帧
+        payload = buf[idx + 6 : idx + 6 + length]
+        tail = buf[idx + 6 + length : idx + 6 + length + 4]
+        if tail != LD_TAIL:
+            stats["bad_tail"] += 1
+            stats["junk_bytes"] += 1
+            pos = idx + 1
+            continue
+        if length >= 13 and payload[0] == LD_TYPE_NORMAL:
+            try:
+                frames.append((_parse_ld2410c_payload(payload), buf[idx : idx + total]))
+            except ValueError:
+                pass  # 非法负载直接丢弃，继续找下一帧
+        pos = idx + total
+
+
 def parse_ld2410c_frames(buf: bytes) -> tuple[list[dict], bytes]:
     """从字节流中解析 LD2410C 上报帧，返回 (帧列表, 剩余字节)。
 
     只解析基础目标信息（类型 0x02；工程模式 0x01 等其他类型忽略）。
     帧格式：F4 F3 F2 F1 | len(2, LE) | data(len) | F8 F7 F6 F5
     """
-    frames: list[dict] = []
-    pos = 0
-    n = len(buf)
-    while True:
-        idx = buf.find(LD_HEADER, pos)
-        if idx < 0:
-            return frames, _partial_suffix(buf[pos:], LD_HEADER)
-        if n - idx < 6:
-            return frames, buf[idx:]  # 连长度字段都没到齐
-        length = int.from_bytes(buf[idx + 4 : idx + 6], "little")
-        if length > LD_MAX_DATA_LEN:
-            pos = idx + 1  # 假帧头，避免大长度把后续真帧卡住
-            continue
-        total = 4 + 2 + length + 4
-        if n - idx < total:
-            return frames, buf[idx:]  # 半帧
-        payload = buf[idx + 6 : idx + 6 + length]
-        tail = buf[idx + 6 + length : idx + 6 + length + 4]
-        if tail != LD_TAIL:
-            pos = idx + 1
-            continue
-        if length >= 13 and payload[0] == LD_TYPE_NORMAL:
-            try:
-                frames.append(_parse_ld2410c_payload(payload))
-            except ValueError:
-                pass  # 非法负载直接丢弃，继续找下一帧
-        pos = idx + total
+    scanned, remaining, _stats = scan_ld2410c_frames(buf)
+    return [payload for payload, _raw in scanned], remaining
+
+
+def pack_ld2410c_normal_frame(
+    state: int,
+    moving_cm: int,
+    moving_energy: int,
+    static_cm: int,
+    static_energy: int,
+    detect_cm: int,
+) -> bytes:
+    """打包一帧 LD2410C 普通目标上报帧（23 字节）。"""
+    if not 0 <= state <= 3:
+        raise ValueError(f"state 非法: {state}")
+    for name, value in (("moving_cm", moving_cm), ("static_cm", static_cm), ("detect_cm", detect_cm)):
+        if not 0 <= value <= 0xFFFF:
+            raise ValueError(f"{name} 非法: {value}")
+    for name, value in (("moving_energy", moving_energy), ("static_energy", static_energy)):
+        if not 0 <= value <= 100:
+            raise ValueError(f"{name} 非法: {value}")
+    payload = (
+        bytes([LD_TYPE_NORMAL, 0xAA, state])
+        + struct.pack("<H", moving_cm)
+        + bytes([moving_energy])
+        + struct.pack("<H", static_cm)
+        + bytes([static_energy])
+        + struct.pack("<H", detect_cm)
+        + b"\x55\x00"
+    )
+    return LD_HEADER + struct.pack("<H", len(payload)) + payload + LD_TAIL
 
 
 # ------------------------------- 自测 -----------------------------
@@ -281,6 +333,61 @@ def _self_test() -> None:
     eng[6] = LD_TYPE_ENGINEERING
     frames, rest = parse_ld2410c_frames(bytes(eng))
     assert frames == [] and rest == b""
+
+    # 9) scan_ld2410c_frames：raw 帧回传 + stats 零值
+    scanned, rest, stats = scan_ld2410c_frames(ld_example)
+    assert len(scanned) == 1 and rest == b""
+    assert scanned[0][0] == parse_ld2410c_frames(ld_example)[0][0]
+    assert scanned[0][1] == ld_example
+    assert stats == {"bad_tail": 0, "junk_bytes": 0, "bad_len": 0}
+
+    # 10) 半帧重同步：先不完整，补全后得到完整 raw 帧
+    scanned, rest, stats = scan_ld2410c_frames(real[:7])
+    assert scanned == [] and rest == real[:7]
+    assert stats["bad_tail"] == 0 and stats["junk_bytes"] == 0
+    scanned, rest, stats = scan_ld2410c_frames(rest + real[7:])
+    assert len(scanned) == 1 and scanned[0][1] == real and rest == b""
+    assert stats == {"bad_tail": 0, "junk_bytes": 0, "bad_len": 0}
+
+    # 11) 垃圾字节：前导垃圾 + 尾部垃圾，末尾帧头前缀保留在 remaining
+    junk = b"\x12\x34" + ld_example + b"\x99\xF4\xF3"
+    scanned, rest, stats = scan_ld2410c_frames(junk)
+    assert len(scanned) == 1 and scanned[0][1] == ld_example
+    assert rest == b"\xF4\xF3"
+    assert stats["junk_bytes"] == 3 and stats["bad_tail"] == 0
+
+    # 12) 坏尾：统计 bad_tail 并跳过，后续真帧仍能解析
+    bad_tail = bytearray(ld_example)
+    bad_tail[-1] = 0x00
+    scanned, rest, stats = scan_ld2410c_frames(bytes(bad_tail))
+    assert scanned == [] and rest == b"" and stats["bad_tail"] == 1
+    scanned, rest, stats = scan_ld2410c_frames(bytes(bad_tail) + ld_example)
+    assert len(scanned) == 1 and scanned[0][1] == ld_example and rest == b""
+    assert stats["bad_tail"] == 1 and stats["junk_bytes"] == len(bad_tail)
+
+    # 13) 超大长度假帧头：bad_len/junk 计数且不阻塞后续真帧
+    scanned, rest, stats = scan_ld2410c_frames(fake_hdr + ld_example)
+    assert len(scanned) == 1 and scanned[0][1] == ld_example and rest == b""
+    assert stats["bad_len"] == 1 and stats["junk_bytes"] == len(fake_hdr)
+
+    # 14) 工程帧：scan 不产出、不计垃圾
+    scanned, rest, stats = scan_ld2410c_frames(bytes(eng))
+    assert scanned == [] and rest == b""
+    assert stats == {"bad_tail": 0, "junk_bytes": 0, "bad_len": 0}
+
+    # 15) pack_ld2410c_normal_frame 与实测风格帧逐字节一致并往返解析
+    packed = pack_ld2410c_normal_frame(3, 73, 100, 63, 100, 32)
+    assert packed == real and len(packed) == 23
+    scanned, rest, stats = scan_ld2410c_frames(packed)
+    assert rest == b"" and len(scanned) == 1 and scanned[0][1] == packed
+    assert scanned[0][0]["state"] == 3
+    assert scanned[0][0]["moving_distance_cm"] == 73
+    assert scanned[0][0]["moving_energy"] == 100
+    assert scanned[0][0]["static_distance_cm"] == 63
+    assert scanned[0][0]["static_energy"] == 100
+    assert scanned[0][0]["detection_distance_cm"] == 32
+    frames, rest = parse_ld2410c_frames(packed)
+    assert frames == [scanned[0][0]] and rest == b""
 
     print("all self-tests passed")
     print("wire frame demo:", frame.hex(" ").upper())

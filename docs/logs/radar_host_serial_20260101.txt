@@ -1,0 +1,25 @@
+RadarScope 上位机真机联调记录（2026-01-01 00:21）
+================================================
+环境：ESP32-S3 核心板 HW-678A/B，CH343 USB-UART 口 COM6（VID:PID 1A86:55D3，256000 8N1）
+桥固件：firmware/rx_esp32s3/radar_bridge/radar_bridge.ino（已烧录到 ESP32-S3；UART1 GPIO18←LD2410C TX、GPIO17→LD2410C RX，VCC=5V，GND 共地，OUT 悬空）
+雷达：LD2410C（24GHz），普通模式 23B 帧，约 10 Hz
+
+[1] SerialSource 直连 COM6 采样 4.0 s（discard 1.5 s）
+errors: []
+samples: 26（有效时间跨度 2.5 s，实测 10.4 Hz）
+first: 1798734075383 静止 moving=146/0 static=146/100 detect=127
+last : 1798734077882 静止 moving=146/0 static=146/100 detect=127
+states: {'静止': 26}
+raw0: F4 F3 F2 F1 0D 00 02 AA 02 92 00 00 92 00 64 7F 00 55 00 F8 F7 F6 F5
+stats: StreamStats(bytes_in=1163, frames=22, bad_tail=0, junk_bytes=0, fps=11.0)
+
+[2] 真机录制 → CSV → 回放（2.5 s 采样）
+recorded samples: 10
+Recorder.stop(): {'path': 'host\\radar_scope\\recordings\\integration_serial_test.csv', 'frame_count': 10, 'duration_ms': 900}
+load_csv: 10 行；raw_hex 23 字节
+ReplaySource.load_file: 10 帧；播放 0.7 s 收到 8 帧（回放正常）
+（测试 CSV 已删除，未入库）
+
+[3] 真实窗口演示模式（python host/radar_scope/app.py --demo）
+Qt 窗口正常显示（1440×900+标题栏），深色主题、演示模式 pill 显示 11.0 Hz，KPI/距离曲线/雷达态势/能量曲线/原始帧表均实时刷新（连续 48 帧、坏帧 0）。
+运行截图：docs/images/radarscope-demo.png（真实窗口裁剪）；干净深/浅色 1440×900 抓图：docs/images/radarscope-dark.png、docs/images/radarscope-light.png。

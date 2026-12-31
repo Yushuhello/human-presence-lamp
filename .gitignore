@@ -5,6 +5,9 @@ __pycache__/
 .venv/
 venv/
 
+# ---- RadarScope host runtime (recordings / screenshots) ----
+host/radar_scope/recordings/
+
 # ---- STM32 / Keil MDK ----
 Objects/
 Listings/
