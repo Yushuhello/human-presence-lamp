@@ -1,4 +1,9 @@
-// JDY-31B UART probe v3:
+// JDY-31B/JDY-29 UART probe v3:
+//  - hardware: ESP32-S3 core board HW-678A/HW-678B; serial/flashing on COM6
+//    (CH343 USB-UART, UART0 output build); COM3 was native USB build only
+//  - wireless module: JDY-31B 6-pin carrier (actual firmware reports
+//    JDY-29-V1.3, BLE-only, no SPP); wiring GPIO17 -> JDY RXD, GPIO18 <- JDY TXD,
+//    GND common; JDY carrier VCC MUST be 5V (3.3V does not boot), IO 3.3V
 //  - check RX idle level
 //  - try several command wordings at 9600 (CRLF, CR-only, LF-only, no EOL), including
 //    JDY-31 classic commands (AT+VERSION / AT+BAUD / ...) and seller commands
@@ -51,7 +56,7 @@ void setup() {
   Serial.begin(115200);
   delay(1500);
   Serial.println();
-  Serial.println("=== JDY-31B UART probe v3 (TX=GPIO17, RX=GPIO18) ===");
+  Serial.println("=== JDY-31B/JDY-29 probe v3 (TX=GPIO17, RX=GPIO18) ===");
 
   pinMode(RX_PIN, INPUT_PULLUP);
   delay(10);

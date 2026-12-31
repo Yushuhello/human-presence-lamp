@@ -1,8 +1,16 @@
 /*
  * ESP32-S3 UART1 internal-loopback diagnostic
  *
+ * Board    : ESP32-S3 core board HW-678A/HW-678B.
+ * USB serial: COM6 (CH343 USB-UART, UART0 output build: USBMode=default,
+ *              CDCOnBoot=default, UploadMode=default, 115200). COM3 was used
+ *              only by the native USB build and is no longer the current port.
+ * Wiring   : UART1 GPIO17 (TX) -> JDY RXD, GPIO18 (RX) <- JDY TXD, GND common;
+ *              JDY-31B carrier (actual firmware JDY-29-V1.3, BLE-only, no SPP)
+ *              VCC MUST be 5V (3.3V does not boot), IO 3.3V.
+ *
  * Enables the ESP32-S3 UART1 hardware loopback (TX internally wired to RX),
- * so bytes sent from the USB-CDC port should come straight back to USB.
+ * so bytes sent from the USB serial port should come straight back to USB.
  * Use this to verify the USB <-> UART1 bridge path without any external wiring.
  *
  * Hardware loopback via driver/uart.h: uart_set_loop_back(UART_NUM_1, true)

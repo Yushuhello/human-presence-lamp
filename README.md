@@ -1,9 +1,11 @@
 # 人体感应小灯（Human Presence Lamp）
 
-基于 **STM32F103C8T6 + 海凌科 LD2410C（24GHz 人体存在雷达）+ JDY-31B 蓝牙模块（BLE 5.2 外设 + 经典蓝牙 SPP 从机，6 针载板）** 的“发射端 → 接收端”人体感应提示灯项目。
+基于 **STM32F103C8T6 + 海凌科 LD2410C（24GHz 人体存在雷达）+ JDY-29 BLE 5.2 透传模块** 的“发射端 → 接收端”人体感应提示灯项目。
 
-- 发射端：定时开启雷达（每天 3 小时，窗口可配置），读取 LD2410C 的“有人/无人、距离、能量”数据，通过蓝牙发送出去。
-- 接收端：接收并解析数据，有人经过时点亮板载小灯；超时无数据时自动熄灭并给出失联指示。
+> **模块身份更正（2026-12-31 实测）**：卖家标称的“JDY-31B（BLE 5.2 外设 + 经典蓝牙 SPP 从机）”与实物不符；实物固件自报 **`+VER=JDY-29-V1.3,OTA=0169`**，是 **JDY-29 纯 BLE 5.2 透传模块（无经典蓝牙 SPP）**，BLE 常开。`docs/manuals/` 中归档的 `JDY-31-V1.3_SPP_Manual_*.pdf` 为经典 JDY-31 SPP 模块手册，仅存档参考，不适用于手上这块模块。
+
+- 发射端：定时开启雷达（暂按每天连续 3 小时、19:00–22:00 规划，Q-02 待确认），读取 LD2410C 的“有人/无人、距离、能量”数据，通过 JDY-29 BLE GATT 透传发送出去。
+- 接收端：ESP32-S3 作 BLE Central/GATT Client 连接 JDY-29，接收并解析数据，有人经过时点亮外接 LED 小灯（GPIO4）；超时无数据时自动熄灭并给出失联指示（2 Hz 闪烁）。
 
 > 原始需求见 [`项目目标.md`](./项目目标.md)，实时进度见 [`项目进度(实时更新).md`](./项目进度(实时更新).md)。
 
@@ -12,15 +14,20 @@
 ```
 ┌──────────────────────── 发射端 (TX) ────────────────────────┐
 │                                                             │
-│  LD2410C 24G 雷达 ──UART 256000──► STM32F103C8T6 ──UART──► 蓝牙模块 ──► 无线
-│  (5V, 平均 79mA)     USART2         (定时/RTC/解析/组包)  USART1       │
+│  LD2410C 24G 雷达 ──UART 256000──► STM32F103C8T6 ──UART──► JDY-29 BLE ──► 无线
+│  (5V, 平均 79mA)     USART2         (定时/RTC/解析/组包)  USART1  9600   │
 │                                                             │
 └─────────────────────────────────────────────────────────────┘
 
+                    BLE GATT 连接透传（JDY-29 = GATT Server/Peripheral）
+                    ESP32-S3 = Central/GATT Client
+                    参考服务 FFE0 / 特征 FFE1（Notify 收 + Write 发，待枚举验证）
+                    载荷：同一 11 字节应用层帧
+
 ┌──────────────────────── 接收端 (RX, ESP32-S3) ──────────────┐
 │                                                             │
-│  无线 (BLE 2.4GHz) ──► ESP32-S3 ──GPIO4──► 220Ω ──► LED 小灯
-│                        (BLE 扫描/连接、解析/校验/超时/保持)   │
+│  BLE ──► ESP32-S3 (HW-678A/HW-678B) ──GPIO4──► 220Ω ──► LED 小灯
+│          (GATT 收帧、解析/CRC/超时/保持；COM6=CH343 串口)     │
 │                                                             │
 └─────────────────────────────────────────────────────────────┘
 ```
@@ -31,29 +38,39 @@
 |---|---|
 | [`docs/01-项目规划.md`](./docs/01-项目规划.md) | 需求、架构、里程碑、软件流程、风险与待确认事项 |
 | [`docs/02-硬件与物料清单.md`](./docs/02-硬件与物料清单.md) | 选型、BOM、工具、供电与功耗估算 |
-| [`docs/03-接线说明.md`](./docs/03-接线说明.md) | 发射端 / 接收端逐引脚接线表、ASCII 接线图、注意事项 |
+| [`docs/03-接线说明.md`](./docs/03-接线说明.md) | 发射端 / 接收端逐引脚接线表、ASCII 接线图、AT 指令与注意事项 |
 | [`docs/04-通信协议设计.md`](./docs/04-通信协议设计.md) | LD2410C 串口帧解析、无线应用层 11 字节帧、时序与 LED 逻辑 |
-| [`docs/diagrams/system-architecture.svg`](./docs/diagrams/system-architecture.svg) | 系统架构与收发流程图（源文件 `.diagram.json`，含源码引用） |
+| [`docs/diagrams/系统流程图.md`](./docs/diagrams/系统流程图.md) | 最新系统架构与收发流程图（Mermaid 两张图，按 2026-12-31 实测事实绘制） |
+| [`docs/diagrams/system-architecture.svg`](./docs/diagrams/system-architecture.svg) | 系统架构与收发流程图（源文件 [`system-architecture.diagram.json`](./docs/diagrams/system-architecture.diagram.json)，另附 [PNG](./docs/diagrams/system-architecture.png)；已按 2026-12-31 实测更新） |
 | [`tools/protocol.py`](./tools/protocol.py) | 协议参考实现（Python，含自测）：CRC8、组包/解包、LD2410C 帧解析 |
+| [`firmware/README.md`](./firmware/README.md) | ESP32-S3 工具链、烧录参数与现有调试程序说明 |
+| [`docs/logs/README.md`](./docs/logs/README.md) | 实测日志索引（AT 探针、BLE 扫描、对话记录） |
+| [`docs/manuals/`](./docs/manuals/) | 模块手册归档（经典 JDY-31 SPP 手册，仅参考，不适用于实测 JDY-29） |
 
 ## 当前状态
 
-- **阶段**：M2 模块单测进行中；硬件已采购，接收端确定为现有 **ESP32-S3（核心板 HW-678A/HW-678B，LED GPIO4；USB-UART 口 COM6）**；无 USB-TTL，改用 ESP32-S3 串口桥/探针配置 JDY-31B。当前进展：改接 5V 后 AT 已通，模块固件自报 **JDY-29-V1.3（OTA=0169）**；BLE 扫描到 `JDY-29`（ADDR 29:01:01:00:03:2f，RSSI -59 dBm，广播含 Flags 0x06 + Service UUID FFE0 + MFG 0x0190 数据 `88 A0 29 01 01 00 03 2F` + Local Name JDY-29，无自定义应用数据）。下一步 BLE GATT 连接测试（参考服务 FFE0 / 特征 FFE1）。
-- **已完成**：需求梳理、系统方案、接线表、通信协议、PC 端协议参考实现（自测通过）、GitHub 仓库、硬件采购、模块资料核实（见 [`docs/images/`](./docs/images/)）、系统架构与收发流程图（见 [`docs/diagrams/`](./docs/diagrams/)）、ESP32-S3 BLE 扫描程序（`firmware/rx_esp32s3/ble_scan/`，已烧录，早期扫到 7 个 BLE 设备（原始日志未存档））、ESP32-S3↔JDY-31B 串口桥与探针（`firmware/rx_esp32s3/jdy_bridge/`、`jdy_probe/`、`uart_diag/`）、子代理代码审查与问题修复（探针桥模式 bug、协议自测、文档矛盾）。
-- **尚未开始**：STM32 固件（`firmware/tx` 待建）、ESP32-S3 正式接收端固件（M4）、实物联调。
+- **阶段**：M0/M1 已完成；**M2 模块单测进行中（约 40%）**。
+  - ✅ ESP32-S3 工具链/烧录（COM6，CH343 USB-UART，UART0 输出构建 `esp32:esp32:esp32s3:USBMode=default,CDCOnBoot=default,UploadMode=default`）、`jdy_bridge`、`uart_diag` 回环、`jdy_probe` v3；
+  - ✅ 供电修复：JDY 载板 **VCC 必须接 5V（3.6–6V），只给 3.3V 不启动**（IO 仍 3.3V、GND 共地），改接 5V 后 AT 恢复；
+  - ✅ AT 配置读取（COM6，9600 8N1 + CRLF）：`AT+VERSION` → `+VER=JDY-29-V1.3,OTA=0169`；`AT+BAUD` → `+BAUD=4`；`AT+NAME` → `+NAME=JDY-29`；`AT+LADDR` → `+LADDR=29010100032F`；`AT+PIN` → `+PIN=123456`；`AT+ENLOG` → `+ENLOG=1`；`AT+STAT` → `+STAT=0`；裸 `AT`、小写 `at`、仅 CR/LF、无行尾、`AT+BLEEN1`/`AT+BLEEN1?` 均无回复；
+  - ✅ BLE 扫描（`ble_scan.ino`，COM6，约 12 s）确认广播：ADDR `29:01:01:00:03:2f`（与 LADDR 一致）、NAME `JDY-29`、RSSI -59 dBm；广播 `02 01 06 03 02 E0 FF 0B FF 90 01 88 A0 29 01 01 00 03 2F 07 09 4A 44 59 2D 32 39` = Flags 0x06 + Service UUID FFE0 + Manufacturer Data（company 0x0190，数据 `88 A0 29 01 01 00 03 2F`）+ Complete Local Name `JDY-29`；**无自定义应用数据（无 State/距离/能量）** → 不能无连接广播传感器数据，必须 GATT 连接透传；
+  - ⬜ BLE Central 连接 JDY-29、枚举 FFE0/FFE1、收发验证 11 字节帧（**下一步**）；
+  - ⬜ LD2410C 读帧单测。
+- **已完成**：需求梳理、系统方案、接线表、通信协议、PC 端协议参考实现（自测通过）、GitHub 公共仓库（<https://github.com/Yushuhello/human-presence-lamp>）、硬件采购、模块实测与身份更正、ESP32-S3 核心板资料确认（HW-678A/HW-678B）、系统流程图（`docs/diagrams/系统流程图.md`）、ESP32-S3 串口桥/探针/回环/扫描测试程序与实测日志（`docs/logs/`）、子代理代码审查与问题修复。
+- **尚未开始**：M3 发射端 STM32 固件（`firmware/tx` 待建）、M4 ESP32-S3 正式接收端固件（GATT 收帧 / 状态解析 / CRC8 / LED 保持 5 s / 2 s 失联后 2 Hz 闪）、M5 联调与 M6 验收。
 
-## ⚠️ 关键待确认问题
+## ⚠️ 待确认问题与关键约束
 
-1. **蓝牙链路（已核实模块能力，新阻塞）**：
-   - 实物为 **JDY-31B 6 针载板**：**BLE 5.2 外设（Peripheral）+ 经典蓝牙 SPP 从机（Slave）**，供电 **3.6–6V（典型 5V）**，IO 电平 **3.3V**，默认串口 9600 8N1。**实测 AT 无回复（待排查）**。
-   - 链路方向：优先实测 **“无连接广播”**；**2026-12-31 用户确认：若模块不支持自定义广播数据，接受 BLE GATT 连接透传兜底**（ESP32-S3 作 Central 连接后收同一 11 字节帧）。
-   - 两块 JDY-31B **都只有从机/外设角色，没有主机/扫描模式**；卖家资料只有 `AT+BLEEN0/1`、`AT+STAT` 等，未见“自定义广播数据/扫描”指令。2026-12-31 调研：无 JDY-31B BLE5.2 公开手册；同系 JDY-33 手册显示 EN 为休眠唤醒脚（下降沿有效，非 AT KEY）、BLE 走 GATT FFE0/FFE1/FFE2 连接透传，无自定义广播指令（以实测和用户稍后提供的资料为准）。
-   - 因此：**第二块 JDY-31B 不能扫描接收广播，两块模块也不能互相连接**。接收端必须换成可扫描/主机设备：
-     - **已定**：用用户手头的 **ESP32-S3（HW-678A/HW-678B 核心板，LED GPIO4）** 作接收端（BLE 扫描/主机 + 直驱 LED，无需再买板）；先确认发射模块能否自定义广播数据，不行则用 BLE GATT 连接透传（已获用户同意）。
-     - **兜底 A**：接收端用 **HC-05 主机** + 现有 STM32（经典 SPP 连接，非广播）。
-     - **兜底 B**：两端 STM32 加 **nRF24L01+**（真正无连接广播，但非蓝牙）；或发射端也换 ESP32 做自定义 BLE 广播。
-   - 详见 [`docs/01-项目规划.md`](./docs/01-项目规划.md) 的“关键设计决策”。
-2. **“每天启动时间为 3h”的含义**：默认按“每天连续工作 3 小时”规划（默认窗口 19:00–22:00，可配置）；如理解为“每天启动 3 次”，需要调整定时方案。
+1. **链路方案（Q-05，已确认并关闭）**：采用 **BLE GATT 连接透传**——JDY-29 作 GATT Server/Peripheral，ESP32-S3 作 Central/GATT Client；参考服务 `FFE0`、特征 `FFE1`（Notify 收 + Write 发）。**注意：FFE0/FFE1 目前只是参考与待验证，尚未经 GATT 枚举实测确认**；载荷仍是同一 11 字节应用层帧（见 `docs/04`）。已验证：JDY-29 广播无自定义应用数据，因此“无连接广播传感器数据”不可行。
+2. **Q-02：“每天启动时间为 3h”的含义**：暂按“每天连续工作 3 小时（默认 19:00–22:00，可配置）”规划；若理解为“每天启动 3 次”，需调整定时方案。
+3. **Q-03：接收端是否电池供电**：暂按 USB 5V 供电规划，待确认。
+4. **硬件关键约束**：
+   - JDY 载板 **VCC 必须接 5V（3.6–6V）**，只给 3.3V 不启动；信号 IO 为 3.3V 电平，GND 共地。
+   - 接收端板型为 **ESP32-S3 核心板 HW-678A/HW-678B**（ESP32-S3-WROOM-1；HW-678A 16M Flash/8M PSRAM，HW-678B 8M/2M；36 IO；板载 WS2812 RGB=GPIO48；双 Type-C：丝印 **COM**=CH343 USB-UART→**COM6**，USB-OTG=原生 USB；`5Vin` 需 IN-OUT 短接或焊 0Ω 才输出 5V）。外接 LED：GPIO4 → 220Ω → LED → GND，高电平点亮。
+   - 运行时/调试串口用 **COM6**（CH343，VID:PID `1A86:55D3`，115200），构建选项 `USBMode=default,CDCOnBoot=default,UploadMode=default`（UART0 输出）；原生 USB 口（旧 COM3 方案）已作废。
+   - 发射端接线：STM32 USART2 接 LD2410C（PA3←雷达 TX，PA2→雷达 RX，雷达 UART 256000 8N1，VCC 5V/建议 5V/>200mA）；USART1 PA9=TX→JDY RXD、PA10=RX←JDY TXD；JDY 载板 VCC=5V、GND=GND、IO 3.3V、默认 9600 8N1。
+   - ESP32-S3 串口测试接线：GPIO17(UART1 TX)→JDY RXD、GPIO18(UART1 RX)←JDY TXD、JDY VCC→5V、GND 共地。
+5. **资料缺口**：JDY-29 完整 AT/GATT 资料仍缺；`docs/manuals/` 的 JDY-31 V1.3 SPP 手册仅存档参考。GATT 服务/特征与 Notify/Write 属性以下一步枚举结果为准。
 
 ## 许可证
 

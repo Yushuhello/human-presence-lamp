@@ -1,39 +1,48 @@
 # firmware 目录说明
 
-当前处于 **M2 模块单测** 阶段。接收端已确定为 ESP32-S3（BLE 扫描/连接 + 直驱 LED）；发射端固件（STM32F103C8T6）尚未开始编写。
+当前处于 **M2 模块单测** 阶段（约 40%）。接收端已确定为 **ESP32-S3 核心板 HW-678A/HW-678B**（BLE Central/GATT Client + 直驱 LED）；无线模块实测为 **JDY-29（BLE 5.2 纯 BLE 透传，固件 JDY-29-V1.3, OTA=0169）**，卖家标称的 JDY-31B 双模与实物不符。发射端固件（STM32F103C8T6，M3）尚未开始编写；接收端正式固件（M4）尚未开始编写。
 
 ## 已有代码（ESP32-S3 调试 / 接收端方向）
 
 | 路径 | 说明 | 状态 |
 |---|---|---|
-| `rx_esp32s3/ble_scan/ble_scan.ino` | BLE 主动扫描：打印地址/名称/RSSI/广播类型/原始载荷/厂商数据/服务 UUID/服务数据 | ✅ 已烧录验证（可扫到周围 7 个 BLE 设备） |
-| `rx_esp32s3/jdy_bridge/jdy_bridge.ino` | USB-CDC 115200 ↔ UART1 9600 8N1 透明桥（GPIO17→JDY RXD，GPIO18←JDY TXD），用于无 USB-TTL 时配置 JDY-31B | ✅ 已烧录，开机横幅验证 |
-| `rx_esp32s3/jdy_probe/jdy_probe.ino` | UART 探针 v3：9600 多种命令/行尾（CRLF、CR、LF、无行尾）、8N1/8E1/8O1 校验位、波特率扫描；之后转入 9600 桥模式 | ✅ 已编译，复测中 |
-| `rx_esp32s3/uart_diag/uart_diag.ino` | UART1 内部回环自检（验证 ESP32-S3 USB↔UART1 通路） | ✅ 已烧录验证 |
+| `rx_esp32s3/ble_scan/ble_scan.ino` | BLE 主动扫描：打印地址/名称/RSSI/广播类型/原始载荷/厂商数据/服务 UUID/服务数据 | ✅ 已烧录验证（COM6，约 12 s）：扫到 `JDY-29`（ADDR `29:01:01:00:03:2f`，RSSI -59 dBm），广播含 Flags 0x06 + Service UUID FFE0 + MFG 0x0190 数据 `88 A0 29 01 01 00 03 2F` + Local Name `JDY-29`，**无自定义应用数据**；日志 `docs/logs/ble_scan_20261231.txt` |
+| `rx_esp32s3/jdy_bridge/jdy_bridge.ino` | COM6（CH343 USB-UART，UART0 输出）115200 ↔ UART1 9600 8N1 透明桥（GPIO17→JDY RXD，GPIO18←JDY TXD），用于无 USB-TTL 时配置 JDY-29 | ✅ 已烧录，开机横幅验证 |
+| `rx_esp32s3/jdy_probe/jdy_probe.ino` | UART 探针 v3：多种命令/行尾（CRLF、CR、LF、无行尾）、8N1/8E1/8O1 校验位、波特率扫描；之后转入 9600 桥模式 | ✅ 已实测（COM6，9600 8N1 + CRLF）：`AT+VERSION`→`+VER=JDY-29-V1.3,OTA=0169`、`AT+BAUD`→`+BAUD=4`、`AT+NAME`→`+NAME=JDY-29`、`AT+LADDR`→`+LADDR=29010100032F`、`AT+PIN`→`+PIN=123456`、`AT+ENLOG`→`+ENLOG=1`、`AT+STAT`→`+STAT=0`；裸 `AT`/小写 `at`/仅 CR/LF/无行尾/`AT+BLEEN1` 无回复；日志 `docs/logs/jdy_probe_v3_20261231_2157.txt`（此前 3.3V 供电时的 0 字节日志：`jdy_probe_v3_20261227.txt`、`jdy_probe_v3_20261231.txt`） |
+| `rx_esp32s3/uart_diag/uart_diag.ino` | UART1 内部回环自检（验证 ESP32-S3 USB↔UART1 通路） | ✅ 已烧录验证，内部回环通过 |
+
+> 说明：调试程序源码/输出注释本轮仅更新硬件说明与横幅文字（未改探针命令表与运行逻辑）；注释中仍保留“JDY-31B 6-pin carrier”的硬件称谓，实物固件以实测 **JDY-29-V1.3** 为准。`ble_scan.ino` 扫描会同时列出周围其他 BLE 设备，`docs/logs/ble_scan_20261231.txt` 中已包含 JDY-29 条目。
 
 ### ESP32-S3 工具链与烧录参数
 
 - core：Arduino-ESP32 **4.0.0**；`arduino-cli`：`C:/Users/123/.local/bin/arduino-cli.exe`，配置 `D:/Apps/Arduino15/arduino-cli.yaml`。
-- FQBN：`esp32:esp32:esp32s3:USBMode=hwcdc,CDCOnBoot=cdc,UploadMode=default`。
-- Arduino IDE 等价设置：**USB Mode = Hardware CDC and JTAG**，**USB CDC On Boot = Enabled**（否则 `Serial` 不会出现 COM 口）。
-- 本机串口：COM3（芯片原生 USB Serial/JTAG，VID:PID `303A:1001`），串口监视器 115200。
-- 接线：ESP32-S3 GPIO17(UART1 TX)→JDY-31B RXD，GPIO18(UART1 RX)←JDY-31B TXD，5V→JDY VCC，GND→GND，EN→3V3（高电平使能/AT；若无效可试悬空），STATE 悬空。
+- 板型：**ESP32-S3 核心板 HW-678A/HW-678B**（ESP32-S3-WROOM-1；HW-678A 16M Flash/8M PSRAM，HW-678B 8M/2M；36 IO；板载 WS2812 RGB=GPIO48；双 Type-C：丝印 **COM**=CH343 USB-UART→**COM6**，USB-OTG=原生 USB）。外接 LED：GPIO4 → 220Ω → LED → GND，高电平点亮。`5Vin` 需 IN-OUT 短接或焊 0Ω 才输出 5V。
+- **当前烧录/串口口：COM6**（CH343，VID:PID `1A86:55D3`，115200）；原生 USB 口（旧 COM3 方案）已作废。
+- **FQBN（UART0 输出，当前方案）**：`esp32:esp32:esp32s3:USBMode=default,CDCOnBoot=default,UploadMode=default`，烧录 `-p COM6`。
+- **Arduino IDE 等价设置**：**USB Mode = USB-OTG (TinyUSB)**、**USB CDC On Boot = Disabled**、**Upload Mode = UART0 / Hardware CDC**；此时 Arduino `Serial`（115200）走 UART0，经 CH343 在 COM6 显示日志。不要用 `USBMode=hwcdc`（那样 Serial 走原生 USB，COM6 看不到应用日志）。
+- 接线（串口测试/桥）：ESP32-S3 **GPIO17(UART1 TX)→JDY-29 RXD**，**GPIO18(UART1 RX)←JDY-29 TXD**，**JDY-29 载板 VCC→5V**（**必须 3.6–6V，只给 3.3V 不启动**；IO 仍 3.3V 电平），**GND→GND 共地**，EN 保持当前接法（悬空或 3V3，未做对比验证），STATE 悬空。雷达接线（发射端）：STM32 USART2 PA3←雷达 TX、PA2→雷达 RX，雷达 UART 256000 8N1，VCC 5V（建议 5V、>200mA）。
+
+## 下一步（M2 剩余）
+
+- ⬜ **ESP32-S3 BLE Central GATT 测试（下一步）**：烧录 Central 测试固件连接 `JDY-29`（ADDR `29:01:01:00:03:2f`），**枚举 GATT 服务/特征**，确认参考服务 `FFE0`、特征 `FFE1`（Notify 收 + Write 发）的实际 UUID/属性/句柄，并通过 JDY-29 UART 侧发测试字节验证 Notify/Write 透传 11 字节帧。注意 FFE0/FFE1 目前只是参考与待验证项，尚未实测通过。
+- ⬜ LD2410C 读帧单测（上位机/STM32 USART2）。
+- 完成后进入 M3 发射端固件、M4 正式接收端固件（状态解析 / CRC8 / LED 保持 5 s / 失联 2 s 后 2 Hz 闪）。
 
 ## 待编写（计划）
 
 ```
 firmware/
-├── tx/                        # 发射端：STM32F103C8T6 + LD2410C + JDY-31B
-│   ├── bsp_uart.c/h           # USART1=蓝牙(9600)，USART2=雷达(256000)
+├── tx/                        # 发射端：STM32F103C8T6 + LD2410C + JDY-29
+│   ├── bsp_uart.c/h           # USART1=JDY-29(9600)，USART2=雷达(256000)
 │   ├── ld2410c.c/h            # 雷达帧解析（F4F3F2F1...F8F7F6F5，仅类型 0x02）
 │   ├── protocol.c/h           # 11 字节无线帧 + CRC8（与 tools/protocol.py 一致）
 │   ├── rtc_sched.c/h          # RTC 闹钟 + 每日 3h 窗口
 │   └── power.c/h              # 雷达电源门控（Phase 2）
 └── rx_esp32s3/                # 接收端 ESP32-S3（M4 正式接收端固件待写）
-    └── (规划) ble_scan.c / frame.c / led.c  # BLE 收帧 + 11B 解析/CRC + GPIO4 LED 保持/超时
+    └── (规划) ble_central / frame / led  # BLE Central 连接 JDY-29（参考 FFE0/FFE1，待枚举）+ 11B 解析/CRC + GPIO4 LED 保持/超时
 ```
 
-协议与参数以 [`../docs/04-通信协议设计.md`](../docs/04-通信协议设计.md) 为准；PC 端对照自测：
+协议与参数以 [`../docs/04-通信协议设计.md`](../docs/04-通信协议设计.md) 为准；接线以 [`../docs/03-接线说明.md`](../docs/03-接线说明.md) 为准；PC 端对照自测：
 
 ```bash
 python ../tools/protocol.py   # 应输出 all self-tests passed

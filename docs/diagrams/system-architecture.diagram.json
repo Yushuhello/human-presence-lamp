@@ -1,31 +1,32 @@
 {
   "id": "704e27d7-db44-4f75-9111-80ad3f964ddb",
-  "title": "Human Presence Lamp · System Architecture & TX/RX Flow",
-  "subtitle": "STM32F103C8T6 + LD2410C + JDY-31B  ->  ESP32-S3 + LED  |  11-byte custom frame at 5 Hz",
+  "title": "Human Presence Lamp · JDY-29 BLE GATT Architecture & TX/RX Flow",
+  "subtitle": "STM32F103C8T6 + LD2410C + JDY-29-V1.3 (BLE GATT server)  ->  ESP32-S3 HW-678A/B (GATT Central) + LED  |  11-byte custom frame at 5 Hz",
   "tag": "human-presence-lamp",
   "theme": { "col_gap": 128 },
   "note": {
-    "title": "Current status (2026-12-27)",
+    "title": "Current status (2026-12-31)",
     "lines": [
-      "M0 planning / M1 procurement done; M2 module tests in progress",
-      "ESP32-S3 (COM3): ble_scan verified (7 devices); UART bridge + probe v3 flashed",
-      "JDY-31B AT still silent (probe v3: 0 bytes); BLE link mode TBD (Q-04 / Q-05)"
+      "M0 / M1 done; M2 module tests in progress",
+      "JDY-29-V1.3 (actual firmware): AT replies at 5V; 9600 8N1 CRLF; +LADDR=29010100032F",
+      "BLE scan found JDY-29 (RSSI -59 dBm; ADV includes FFE0; no custom app data)",
+      "Next: BLE Central GATT connect + FFE0/FFE1 enumeration + 11B frame TX/RX; M3 / M4 not started; Q-02 / Q-03 pending"
     ]
   },
   "steps_label": "TX/RX flow",
   "steps": [
     [1, "TX: Sense & Frame"],
-    [2, "BLE Link"],
-    [3, "RX: Scan & Parse"],
+    [2, "BLE GATT Link"],
+    [3, "RX: GATT & Parse"],
     [4, "LED Drive"]
   ],
   "columns": [
     {
       "id": "tx",
       "title": "Transmitter (TX)",
-      "sub": "STM32F103C8T6 · LD2410C · JDY-31B | independent 5V supply",
+      "sub": "STM32F103C8T6 · LD2410C · JDY-29-V1.3 | independent 5V supply",
       "step": 1,
-      "status": "trial",
+      "status": "planned",
       "width": 330,
       "sections": [
         {
@@ -33,7 +34,7 @@
             "nodes": {
               "radar": "LD2410C Radar",
               "mcu": "STM32F103",
-              "ble": "JDY-31B"
+              "ble": "JDY-29"
             },
             "at": {
               "radar": [0, 0],
@@ -57,8 +58,8 @@
               "sub": "USART2 <- radar · USART1 -> BLE · RTC 3h daily window"
             },
             {
-              "label": "JDY-31B BLE Module",
-              "sub": "BLE 5.2 peripheral + SPP slave · VCC 5V · IO 3.3V · 9600 8N1"
+              "label": "JDY-29 BLE Module (fw JDY-29-V1.3)",
+              "sub": "BLE 5.2 pure BLE, no SPP · carrier VCC=5V (3.3V won't boot) · IO 3.3V · UART 9600 8N1 CRLF"
             }
           ],
           "cols": 1,
@@ -70,8 +71,8 @@
             "rows": [
               ["Radar UART", "USART2: PA3 <- radar TX | PA2 -> radar RX"],
               ["BLE UART", "USART1: PA10 <- JDY TXD | PA9 -> JDY RXD"],
-              ["Power", "USB 5V >=1A; radar and JDY-31B both on 5V"],
-              ["Work window", "RTC alarm daily 19:00-22:00 (3h; Q-02 TBD)"],
+              ["Power", "USB 5V >=1A; radar and JDY-29 carrier both on 5V (3.3V does not boot JDY)"],
+              ["Work window", "RTC alarm daily 19:00-22:00 (3h; Q-02 pending)"],
               ["Radar gating", "Phase 2: PA4 -> P-MOS high-side switch on 5V"]
             ]
           }
@@ -80,34 +81,34 @@
           "text": "LD2410C frame: F4 F3 F2 F1 | Len(2B LE) | Data | F8 F7 F6 F5; type 0x02 carries State, moving/static distance and energy"
         }
       ],
-      "footer": "M3 TX firmware not started (currently M2)\nWiring: docs/03 §1 | Schedule: docs/01 §3.2",
+      "footer": "M3 TX firmware not started (M2 in progress)\nWiring: docs/03 §1 | Schedule: docs/01 §4.2",
       "refs": [
-        { "kind": "file", "title": "Wiring guide §1", "path": "docs/03-接线说明.md", "start": 23, "end": 58 },
-        { "kind": "file", "title": "Project plan · RTC window", "path": "docs/01-项目规划.md", "start": 95, "end": 102 }
+        { "kind": "file", "title": "Wiring guide §1", "path": "docs/03-接线说明.md", "start": 22, "end": 59 },
+        { "kind": "file", "title": "Project plan §4.2 RTC window", "path": "docs/01-项目规划.md", "start": 74, "end": 82 }
       ]
     },
     {
       "id": "link",
-      "title": "Wireless Link · 11-byte Frame",
-      "sub": "JDY-31B sends -> ESP32-S3 receives | 5 Hz (200 ms)",
+      "title": "Wireless Link · BLE GATT · 11-byte Frame",
+      "sub": "JDY-29 GATT server -> ESP32-S3 GATT client | 5 Hz (200 ms)",
       "step": 2,
-      "status": "planned",
+      "status": "building",
       "width": 340,
       "sections": [
         {
           "tiles": [
             {
-              "label": "BLE 2.4 GHz",
-              "sub": "Advertising 100ms · +8dBm · ~60m; JDY-31B is peripheral only"
+              "label": "BLE 5.2 GATT pass-through",
+              "sub": "JDY-29 GATT server · ESP32-S3 Central/GATT client · FFE0 / FFE1 (Notify + Write; UUID/attrs to confirm by enumeration)"
             },
             {
               "label": "5 Hz TX cadence",
               "sub": "Frame every 200ms; immediate resend on State change; State=0 heartbeat inside window"
             },
             {
-              "label": "Link mode TBD",
-              "sub": "Prefer connectionless advertising (Manufacturer Data); fallback BLE GATT pass-through",
-              "status": "planned"
+              "label": "Link mode: BLE GATT",
+              "sub": "ADV has only Flags/FFE0/MFG 0x0190/Name, no custom app data -> connectionless broadcast ruled out; use GATT pass-through",
+              "status": "building"
             }
           ],
           "cols": 1,
@@ -132,15 +133,15 @@
           "text": "RX synchronizes by header A5 5A + fixed 11-byte length + CRC8; bad CRC or non-header bytes are ignored"
         }
       ],
-      "footer": "Q-04 full AT command sheet pending | Q-05 strict broadcast vs GATT pass-through TBD\nProtocol: docs/04 §2",
+      "footer": "Q-04 / Q-05 resolved: JDY-29 AT verified, link = BLE GATT pass-through\nProtocol: docs/04 §2",
       "refs": [
-        { "kind": "file", "title": "Protocol design §2", "path": "docs/04-通信协议设计.md", "start": 60, "end": 82 }
+        { "kind": "file", "title": "Protocol design §2", "path": "docs/04-通信协议设计.md", "start": 61, "end": 110 }
       ]
     },
     {
       "id": "rx",
       "title": "Receiver (RX)",
-      "sub": "Existing ESP32-S3 (USB 5V · COM3 native USB)",
+      "sub": "ESP32-S3 core board HW-678A/HW-678B · USB 5V · COM6 CH343 USB-UART (UART0 build)",
       "step": 3,
       "status": "building",
       "width": 330,
@@ -148,7 +149,7 @@
         {
           "graph": {
             "nodes": {
-              "scan": "BLE Scan",
+              "scan": "GATT Central",
               "parse": "Frame Parser",
               "ctrl": "Hold / Timeout"
             },
@@ -166,8 +167,8 @@
         {
           "tiles": [
             {
-              "label": "BLE Scan / Central",
-              "sub": "Active scan first; connect GATT pass-through if needed"
+              "label": "BLE Central / GATT",
+              "sub": "ble_scan.ino done: found JDY-29 (29:01:01:00:03:2f, RSSI -59 dBm); next: connect + enumerate FFE0/FFE1"
             },
             {
               "label": "Sync + CRC8",
@@ -179,7 +180,7 @@
             },
             {
               "label": "LED Driver",
-              "sub": "GPIO4 -> 220ohm -> LED -> GND"
+              "sub": "GPIO4 active-high -> 220ohm -> LED -> GND"
             }
           ],
           "cols": 2,
@@ -189,19 +190,19 @@
           "card": {
             "title": "Progress (ESP32-S3)",
             "rows": [
-              ["Port", "COM3 · native USB VID:PID 303A:1001"],
-              ["Verified", "ble_scan.ino flashed: 7 BLE devices found; bridge + UART loopback pass"],
-              ["Probe", "jdy_probe v3 flashed: CR/LF/8E1/8O1/bauds -> 0-byte replies"],
-              ["Pending", "JDY-31B AT no reply (hardware check); GATT UUID to enumerate"],
-              ["TBD", "ESP32-S3 board variant / LED GPIO (Q-06)"]
+              ["Port", "COM6 · CH343 USB-UART VID:PID 1A86:55D3 · 115200 (UART0 output build)"],
+              ["Board", "ESP32-S3 core board HW-678A/HW-678B (dual Type-C: COM=CH343, USB-OTG=native USB); external LED GPIO4, onboard WS2812 GPIO48"],
+              ["Verified", "ble_scan.ino: JDY-29 at 29:01:01:00:03:2f, RSSI -59 dBm; ADV = Flags 0x06 + FFE0 + MFG 0x0190 + Local Name JDY-29, no custom app data"],
+              ["Verified", "JDY-29-V1.3 AT at 5V: 9600 8N1 CRLF; AT+LADDR=29010100032F; AT+PIN=123456; AT+STAT=0"],
+              ["Pending", "BLE Central GATT connect + FFE0/FFE1 enumeration + Notify/Write 11B frames; LD2410C frame read (M3/M4 not started)"]
             ]
           }
         }
       ],
-      "footer": "M2 module tests in progress; M4 RX firmware pending\nSecond JDY-31B and RX STM32 are idle for now",
+      "footer": "M2 module tests in progress; M4 RX firmware not started\nSecond JDY-29 carrier and RX STM32 are idle for now",
       "refs": [
-        { "kind": "file", "title": "Wiring guide §2.3", "path": "docs/03-接线说明.md", "start": 137, "end": 146 },
-        { "kind": "file", "title": "BLE scan sketch", "path": "firmware/rx_esp32s3/ble_scan/ble_scan.ino", "start": 1, "end": 24 }
+        { "kind": "file", "title": "Wiring guide §2.2 (ESP32-S3 serial bridge)", "path": "docs/03-接线说明.md", "start": 126, "end": 147 },
+        { "kind": "file", "title": "BLE scan sketch", "path": "firmware/rx_esp32s3/ble_scan/ble_scan.ino", "start": 1, "end": 30 }
       ]
     },
     {
@@ -235,15 +236,15 @@
           "label": "Key parameters"
         }
       ],
-      "footer": "GPIO4 active-high (final check: Q-06)\nBehaviour: docs/04 §3 | RX firmware M4 pending",
+      "footer": "GPIO4 active-high (Q-06 resolved)\nBehaviour: docs/04 §3 | RX firmware M4 not started",
       "refs": [
-        { "kind": "file", "title": "Protocol design §3", "path": "docs/04-通信协议设计.md", "start": 97, "end": 109 }
+        { "kind": "file", "title": "Protocol design §3", "path": "docs/04-通信协议设计.md", "start": 112, "end": 124 }
       ]
     }
   ],
   "links": [
     { "id": "tx-link", "from": "tx", "to": "link", "label": "11B frame @ 5Hz", "start": "right", "end": "left" },
-    { "id": "link-rx", "from": "link", "to": "rx", "label": "BLE 2.4GHz (TBD)", "kind": "planned", "start": "right", "end": "left" },
+    { "id": "link-rx", "from": "link", "to": "rx", "label": "BLE GATT FFE0/FFE1", "kind": "planned", "start": "right", "end": "left" },
     { "id": "rx-led", "from": "rx", "to": "led", "label": "GPIO4", "start": "right", "end": "left" }
   ]
 }
