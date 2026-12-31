@@ -1,0 +1,265 @@
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x1 (POWERON),boot:0x8 (SPI_FAST_FLASH_BOOT)
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x1050
+load:0x403c8700,len:0xcf0
+load:0x403cb700,len:0x30e4
+entry 0x403c889c
+�
+=================================================================
+LD2410C UART frame test (M2) — ESP32-S3 UART1 256000 8N1
+=================================================================
+UART1: RX=GPIO18 <- LD2410C UART_TX | TX=GPIO17 -> LD2410C UART_RX
+Power: LD2410C VCC=5V (>200mA), GND common, OUT floating; unplug JDY wires from GPIO17/18
+FRAME #1 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 3B 00 64 2E 00 64 2A 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=59cm/100 static=46cm/100 detect=42cm
+FRAME #2 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 3B 00 64 3B 00 64 2A 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=59cm/100 static=59cm/100 detect=42cm
+FRAME #3 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 34 00 64 3B 00 64 29 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=52cm/100 static=59cm/100 detect=41cm
+FRAME #4 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 26 00 64 34 00 64 26 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=38cm/100 static=52cm/100 detect=38cm
+FRAME #5 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 42 00 64 26 00 64 28 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=66cm/100 static=38cm/100 detect=40cm
+FRAME #6 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 31 00 64 42 00 64 27 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=49cm/100 static=66cm/100 detect=39cm
+FRAME #7 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 52 00 64 31 00 64 2A 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=82cm/100 static=49cm/100 detect=42cm
+FRAME #8 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 1E 00 64 52 00 64 26 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=30cm/100 static=82cm/100 detect=38cm
+FRAME #9 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 3F 00 64 1E 00 64 27 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=63cm/100 static=30cm/100 detect=39cm
+FRAME #10 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 1E 00 64 3F 00 64 23 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=30cm/100 static=63cm/100 detect=35cm
+FRAME #11 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 3B 00 64 1E 00 64 24 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=59cm/100 static=30cm/100 detect=36cm
+FRAME #12 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 3B 00 64 3B 00 64 25 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=59cm/100 static=59cm/100 detect=37cm
+FRAME #13 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 44 00 64 3B 00 64 27 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=68cm/100 static=59cm/100 detect=39cm
+FRAME #14 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 45 00 64 44 00 64 28 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=69cm/100 static=68cm/100 detect=40cm
+FRAME #15 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 45 00 64 45 00 64 29 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=69cm/100 static=69cm/100 detect=41cm
+FRAME #16 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 3E 00 64 45 00 64 29 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=62cm/100 static=69cm/100 detect=41cm
+FRAME #17 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 3E 00 64 3E 00 64 29 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=62cm/100 static=62cm/100 detect=41cm
+FRAME #18 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 48 00 64 3E 00 64 2B 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=72cm/100 static=62cm/100 detect=43cm
+FRAME #19 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 50 00 64 48 00 64 2E 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=80cm/100 static=72cm/100 detect=46cm
+FRAME #20 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 47 00 64 50 00 64 2F 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=71cm/100 static=80cm/100 detect=47cm
+FRAME #21 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 38 00 64 47 00 64 2E 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=56cm/100 static=71cm/100 detect=46cm
+FRAME #22 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 45 00 64 38 00 64 2F 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=69cm/100 static=56cm/100 detect=47cm
+FRAME #23 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 42 00 64 45 00 64 2F 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=66cm/100 static=69cm/100 detect=47cm
+FRAME #24 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 4D 00 64 42 00 64 30 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=77cm/100 static=66cm/100 detect=48cm
+FRAME #25 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 4D 00 64 4D 00 64 31 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=77cm/100 static=77cm/100 detect=49cm
+FRAME #26 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 02 4D 00 00 4D 00 64 32 00 55 00 F8 F7 F6 F5 
+  RADAR state=2(STATIC) motion=77cm/0 static=77cm/100 detect=50cm
+FRAME #27 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 41 00 64 4D 00 64 32 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=65cm/100 static=77cm/100 detect=50cm
+STATUS: rxBytes=621 frames=27 valid=27 badTail=0 lastFrameMs=49
+FRAME #28 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 3A 00 64 41 00 64 31 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=58cm/100 static=65cm/100 detect=49cm
+FRAME #29 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 47 00 64 3A 00 64 31 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=71cm/100 static=58cm/100 detect=49cm
+FRAME #30 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 31 00 64 47 00 64 2F 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=49cm/100 static=71cm/100 detect=47cm
+FRAME #31 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 41 00 64 31 00 64 2F 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=65cm/100 static=49cm/100 detect=47cm
+FRAME #32 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 3E 00 64 41 00 64 2E 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=62cm/100 static=65cm/100 detect=46cm
+FRAME #33 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 33 00 64 3E 00 64 2D 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=51cm/100 static=62cm/100 detect=45cm
+FRAME #34 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 3F 00 64 33 00 64 2D 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=63cm/100 static=51cm/100 detect=45cm
+FRAME #35 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 46 00 64 3F 00 64 2E 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=70cm/100 static=63cm/100 detect=46cm
+FRAME #36 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 40 00 64 46 00 64 2F 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=64cm/100 static=70cm/100 detect=47cm
+FRAME #37 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 42 00 46 40 00 64 2F 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=66cm/70 static=64cm/100 detect=47cm
+FRAME #38 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 1E 00 4F 42 00 64 2A 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=30cm/79 static=66cm/100 detect=42cm
+FRAME #39 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 1E 00 64 1E 00 64 26 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=30cm/100 static=30cm/100 detect=38cm
+FRAME #40 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 47 00 64 1E 00 64 28 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=71cm/100 static=30cm/100 detect=40cm
+FRAME #41 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 1E 00 64 47 00 64 24 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=30cm/100 static=71cm/100 detect=36cm
+FRAME #42 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 3B 00 64 1E 00 64 25 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=59cm/100 static=30cm/100 detect=37cm
+FRAME #43 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 42 00 64 3B 00 64 27 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=66cm/100 static=59cm/100 detect=39cm
+FRAME #44 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 4A 00 64 42 00 64 29 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=74cm/100 static=66cm/100 detect=41cm
+FRAME #45 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 32 00 64 4A 00 64 28 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=50cm/100 static=74cm/100 detect=40cm
+FRAME #46 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 3E 00 64 32 00 64 28 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=62cm/100 static=50cm/100 detect=40cm
+FRAME #47 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 2F 00 64 3E 00 64 26 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=47cm/100 static=62cm/100 detect=38cm
+FRAME #48 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 48 00 64 2F 00 64 29 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=72cm/100 static=47cm/100 detect=41cm
+FRAME #49 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 49 00 64 48 00 64 2B 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=73cm/100 static=72cm/100 detect=43cm
+FRAME #50 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 29 00 52 49 00 64 29 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=41cm/82 static=73cm/100 detect=41cm
+FRAME #51 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 4B 00 64 29 00 64 2B 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=75cm/100 static=41cm/100 detect=43cm
+FRAME #52 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 49 00 64 4B 00 64 2D 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=73cm/100 static=75cm/100 detect=45cm
+FRAME #53 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 3A 00 64 49 00 64 2D 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=58cm/100 static=73cm/100 detect=45cm
+FRAME #54 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 3E 00 64 3A 00 64 2D 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=62cm/100 static=58cm/100 detect=45cm
+FRAME #55 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 4D 00 64 3E 00 64 2F 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=77cm/100 static=62cm/100 detect=47cm
+FRAME #56 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 3A 00 64 4D 00 64 2E 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=58cm/100 static=77cm/100 detect=46cm
+FRAME #57 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 46 00 64 3A 00 64 2F 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=70cm/100 static=58cm/100 detect=47cm
+STATUS: rxBytes=1311 frames=57 valid=57 badTail=0 lastFrameMs=49
+FRAME #58 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 4B 00 64 46 00 64 30 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=75cm/100 static=70cm/100 detect=48cm
+FRAME #59 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 4C 00 64 4B 00 64 31 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=76cm/100 static=75cm/100 detect=49cm
+FRAME #60 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 43 00 64 4C 00 64 31 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=67cm/100 static=76cm/100 detect=49cm
+FRAME #61 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 33 00 64 43 00 64 2F 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=51cm/100 static=67cm/100 detect=47cm
+FRAME #62 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 40 00 64 33 00 64 2F 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=64cm/100 static=51cm/100 detect=47cm
+FRAME #63 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 02 40 00 00 40 00 64 2F 00 55 00 F8 F7 F6 F5 
+  RADAR state=2(STATIC) motion=64cm/0 static=64cm/100 detect=47cm
+FRAME #64 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 43 00 64 40 00 64 2F 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=67cm/100 static=64cm/100 detect=47cm
+FRAME #65 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 38 00 64 43 00 64 2E 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=56cm/100 static=67cm/100 detect=46cm
+FRAME #66 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 31 00 64 38 00 64 2D 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=49cm/100 static=56cm/100 detect=45cm
+FRAME #67 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 32 00 64 31 00 64 2C 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=50cm/100 static=49cm/100 detect=44cm
+FRAME #68 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 30 00 64 32 00 64 2B 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=48cm/100 static=50cm/100 detect=43cm
+FRAME #69 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 30 00 61 30 00 64 2A 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=48cm/97 static=48cm/100 detect=42cm
+FRAME #70 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 30 00 64 30 00 64 29 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=48cm/100 static=48cm/100 detect=41cm
+FRAME #71 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 02 30 00 00 30 00 64 28 00 55 00 F8 F7 F6 F5 
+  RADAR state=2(STATIC) motion=48cm/0 static=48cm/100 detect=40cm
+FRAME #72 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 2A 00 37 30 00 64 26 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=42cm/55 static=48cm/100 detect=38cm
+FRAME #73 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 02 2A 00 00 2A 00 64 25 00 55 00 F8 F7 F6 F5 
+  RADAR state=2(STATIC) motion=42cm/0 static=42cm/100 detect=37cm
+FRAME #74 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 02 2A 00 00 2A 00 64 24 00 55 00 F8 F7 F6 F5 
+  RADAR state=2(STATIC) motion=42cm/0 static=42cm/100 detect=36cm
+FRAME #75 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 02 2A 00 00 2A 00 64 23 00 55 00 F8 F7 F6 F5 
+  RADAR state=2(STATIC) motion=42cm/0 static=42cm/100 detect=35cm
+FRAME #76 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 2E 00 39 2A 00 64 22 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=46cm/57 static=42cm/100 detect=34cm
+FRAME #77 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 37 00 64 2E 00 64 21 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=55cm/100 static=46cm/100 detect=33cm
+FRAME #78 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 3B 00 64 37 00 64 21 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=59cm/100 static=55cm/100 detect=33cm
+FRAME #79 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 42 00 64 3B 00 64 22 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=66cm/100 static=59cm/100 detect=34cm
+FRAME #80 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 3B 00 64 42 00 64 24 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=59cm/100 static=66cm/100 detect=36cm
+FRAME #81 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 37 00 64 3B 00 64 25 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=55cm/100 static=59cm/100 detect=37cm
+FRAME #82 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 49 00 64 37 00 64 25 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=73cm/100 static=55cm/100 detect=37cm
+FRAME #83 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 48 00 5D 49 00 64 28 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=72cm/93 static=73cm/100 detect=40cm
+FRAME #84 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 38 00 64 48 00 64 28 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=56cm/100 static=72cm/100 detect=40cm
+FRAME #85 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 2D 00 64 38 00 64 26 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=45cm/100 static=56cm/100 detect=38cm
+FRAME #86 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 2D 00 64 2D 00 64 25 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=45cm/100 static=45cm/100 detect=37cm
+FRAME #87 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 02 2D 00 00 2D 00 64 24 00 55 00 F8 F7 F6 F5 
+  RADAR state=2(STATIC) motion=45cm/0 static=45cm/100 detect=36cm
+STATUS: rxBytes=2001 frames=87 valid=87 badTail=0 lastFrameMs=49
+FRAME #88 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 02 2D 00 00 2D 00 64 23 00 55 00 F8 F7 F6 F5 
+  RADAR state=2(STATIC) motion=45cm/0 static=45cm/100 detect=35cm
+FRAME #89 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 02 2D 00 00 2D 00 64 22 00 55 00 F8 F7 F6 F5 
+  RADAR state=2(STATIC) motion=45cm/0 static=45cm/100 detect=34cm
+FRAME #90 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 02 2D 00 00 2D 00 64 21 00 55 00 F8 F7 F6 F5 
+  RADAR state=2(STATIC) motion=45cm/0 static=45cm/100 detect=33cm
+FRAME #91 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 02 2D 00 00 2D 00 64 20 00 55 00 F8 F7 F6 F5 
+  RADAR state=2(STATIC) motion=45cm/0 static=45cm/100 detect=32cm
+FRAME #92 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 02 2D 00 00 2D 00 64 1F 00 55 00 F8 F7 F6 F5 
+  RADAR state=2(STATIC) motion=45cm/0 static=45cm/100 detect=31cm
+FRAME #93 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 41 00 64 2D 00 64 1E 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=65cm/100 static=45cm/100 detect=30cm
+FRAME #94 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 02 41 00 00 41 00 64 21 00 55 00 F8 F7 F6 F5 
+  RADAR state=2(STATIC) motion=65cm/0 static=65cm/100 detect=33cm
+FRAME #95 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 3E 00 3E 41 00 64 23 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=62cm/62 static=65cm/100 detect=35cm
+FRAME #96 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 46 00 59 3E 00 64 24 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=70cm/89 static=62cm/100 detect=36cm
+FRAME #97 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 49 00 64 46 00 64 26 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=73cm/100 static=70cm/100 detect=38cm
+FRAME #98 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 02 49 00 00 49 00 64 29 00 55 00 F8 F7 F6 F5 
+  RADAR state=2(STATIC) motion=73cm/0 static=73cm/100 detect=41cm
+FRAME #99 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 4C 00 63 49 00 64 2B 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=76cm/99 static=73cm/100 detect=43cm
+FRAME #100 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 42 00 58 4C 00 64 2D 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=66cm/88 static=76cm/100 detect=45cm
+FRAME #101 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 49 00 42 42 00 64 2E 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=73cm/66 static=66cm/100 detect=46cm
+FRAME #102 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 02 49 00 00 49 00 64 30 00 55 00 F8 F7 F6 F5 
+  RADAR state=2(STATIC) motion=73cm/0 static=73cm/100 detect=48cm
+FRAME #103 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 02 49 00 00 49 00 64 31 00 55 00 F8 F7 F6 F5 
+  RADAR state=2(STATIC) motion=73cm/0 static=73cm/100 detect=49cm
+FRAME #104 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 02 49 00 00 49 00 64 32 00 55 00 F8 F7 F6 F5 
+  RADAR state=2(STATIC) motion=73cm/0 static=73cm/100 detect=50cm
+FRAME #105 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 46 00 34 49 00 64 33 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=70cm/52 static=73cm/100 detect=51cm
+FRAME #106 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 49 00 36 46 00 64 33 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=73cm/54 static=70cm/100 detect=51cm
+FRAME #107 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 48 00 64 49 00 64 34 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=72cm/100 static=73cm/100 detect=52cm
+FRAME #108 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 02 48 00 00 48 00 64 35 00 55 00 F8 F7 F6 F5 
+  RADAR state=2(STATIC) motion=72cm/0 static=72cm/100 detect=53cm
+FRAME #109 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 45 00 40 48 00 64 36 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=69cm/64 static=72cm/100 detect=54cm
+FRAME #110 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 2D 00 35 45 00 64 36 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=45cm/53 static=69cm/100 detect=54cm
+FRAME #111 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 48 00 44 2D 00 64 33 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=72cm/68 static=45cm/100 detect=51cm
+FRAME #112 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 4C 00 64 48 00 64 34 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=76cm/100 static=72cm/100 detect=52cm
+FRAME #113 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 43 00 64 4C 00 64 34 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=67cm/100 static=76cm/100 detect=52cm
+FRAME #114 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 4A 00 64 43 00 64 35 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=74cm/100 static=67cm/100 detect=53cm
+FRAME #115 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 38 00 64 4A 00 64 34 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=56cm/100 static=74cm/100 detect=52cm
+FRAME #116 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 2E 00 64 38 00 64 31 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=46cm/100 static=56cm/100 detect=49cm
+FRAME #117 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 32 00 64 2E 00 64 2F 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=50cm/100 static=46cm/100 detect=47cm
+STATUS: rxBytes=2691 frames=117 valid=117 badTail=0 lastFrameMs=49
+FRAME #118 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 38 00 64 32 00 64 2E 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=56cm/100 static=50cm/100 detect=46cm
+FRAME #119 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 02 38 00 00 38 00 64 2E 00 55 00 F8 F7 F6 F5 
+  RADAR state=2(STATIC) motion=56cm/0 static=56cm/100 detect=46cm
+FRAME #120 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 3B 00 5A 38 00 64 2E 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=59cm/90 static=56cm/100 detect=46cm
+FRAME #121 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 36 00 54 3B 00 64 2D 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=54cm/84 static=59cm/100 detect=45cm
+FRAME #122 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 3E 00 40 36 00 64 2D 00 55 00 F8 F7 F6 F5 
+  RADAR state=3(BOTH) motion=62cm/64 static=54cm/100 detect=45cm
+FRAME #123 len=13 raw(23): F4 F3 F2 F1 0D 00 02 AA 03 3A 00 3A 3E 00 64 2D 00 55 00 F8 F7 F6 F5 
+  RADAR st

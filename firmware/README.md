@@ -1,6 +1,6 @@
 # firmware 目录说明
 
-当前处于 **M2 模块单测** 阶段（约 70%）。接收端已确定为 **ESP32-S3 核心板 HW-678A/HW-678B**（BLE Central/GATT Client + 直驱 LED）；无线模块实测为 **JDY-29（BLE 5.2 纯 BLE 透传，固件 JDY-29-V1.3, OTA=0169）**，卖家标称的 JDY-31B 双模与实物不符。发射端固件（STM32F103C8T6，M3）尚未开始编写；接收端正式固件（M4）尚未开始编写。
+当前处于 **M3 发射端固件** 启动阶段（M2 模块单测已完成 100%）。接收端已确定为 **ESP32-S3 核心板 HW-678A/HW-678B**（BLE Central/GATT Client + 直驱 LED）；无线模块实测为 **JDY-29（BLE 5.2 纯 BLE 透传，固件 JDY-29-V1.3, OTA=0169）**，卖家标称的 JDY-31B 双模与实物不符。发射端固件（STM32F103C8T6，M3）尚未开始编写；接收端正式固件（M4）尚未开始编写。
 
 ## 已有代码（ESP32-S3 调试 / 接收端方向）
 
@@ -8,6 +8,7 @@
 |---|---|---|
 | `rx_esp32s3/ble_scan/ble_scan.ino` | BLE 主动扫描：打印地址/名称/RSSI/广播类型/原始载荷/厂商数据/服务 UUID/服务数据 | ✅ 已烧录验证（COM6，约 12 s）：扫到 `JDY-29`（ADDR `29:01:01:00:03:2f`，RSSI -59 dBm），广播含 Flags 0x06 + Service UUID FFE0 + MFG 0x0190 数据 `88 A0 29 01 01 00 03 2F` + Local Name `JDY-29`，**无自定义应用数据**；日志 `docs/logs/ble_scan_20261231.txt` |
 | `rx_esp32s3/ble_gatt_test/ble_gatt_test.ino` | BLE Central / GATT 测试：AT ping（UART1 9600）→ 扫描并连接 `JDY-29` → 枚举服务/特征 → 订阅 FFE1 Notify → 验证 UART1(GPIO17/18) ↔ BLE Notify/Write 透传 11 字节帧 | ✅ 已烧录验证（COM6）：连接 `29:01:01:00:03:2f`（RSSI -39 dBm），枚举 4 服务：`1800` GAP、**`FFE0`（FFE1 handle 0x000C + FFE2 handle 0x000F，均 read=0 write=1 writeNR=1 notify=1）**、`f000ffc0-...`（疑似 OTA）、`f0290001-...`；UART1→Notify 4 条逐字节一致（3×11B + 22B ASCII），GATT Write FFE1（withResponse=1）→OK→UART1 收到一致 11B，notify_total=5；日志 `docs/logs/ble_gatt_test_20261231.txt` |
+| `rx_esp32s3/ld2410_test/ld2410_test.ino` | LD2410C 读帧单测（M2）：ESP32-S3 UART1 256000 8N1（RX=GPIO18←雷达 UART_TX，TX=GPIO17→雷达 UART_RX，VCC=5V，GND 共地，OUT 悬空；先拔掉 JDY 信号线）；解析 `F4 F3 F2 F1 | len(2B LE) | data | F8 F7 F6 F5` 与 0x02 普通模式帧 | ✅ 已烧录验证（COM6）：10 Hz 连续上传；9 s `rxBytes=2691 frames=117 valid=117 badTail=0`；12 s 抓包 122 帧有效（BOTH 103 / STATIC 19，距离 30–82 cm，能量常 100）；示例 `state=3(BOTH) motion=59cm/100 static=46cm/100 detect=42cm`；日志 `docs/logs/ld2410_test_20261231.txt` |
 | `rx_esp32s3/jdy_bridge/jdy_bridge.ino` | COM6（CH343 USB-UART，UART0 输出）115200 ↔ UART1 9600 8N1 透明桥（GPIO17→JDY RXD，GPIO18←JDY TXD），用于无 USB-TTL 时配置 JDY-29 | ✅ 已烧录，开机横幅验证 |
 | `rx_esp32s3/jdy_probe/jdy_probe.ino` | UART 探针 v3：多种命令/行尾（CRLF、CR、LF、无行尾）、8N1/8E1/8O1 校验位、波特率扫描；之后转入 9600 桥模式 | ✅ 已实测（COM6，9600 8N1 + CRLF）：`AT+VERSION`→`+VER=JDY-29-V1.3,OTA=0169`、`AT+BAUD`→`+BAUD=4`、`AT+NAME`→`+NAME=JDY-29`、`AT+LADDR`→`+LADDR=29010100032F`、`AT+PIN`→`+PIN=123456`、`AT+ENLOG`→`+ENLOG=1`、`AT+STAT`→`+STAT=0`；裸 `AT`/小写 `at`/仅 CR/LF/无行尾/`AT+BLEEN1` 无回复；日志 `docs/logs/jdy_probe_v3_20261231_2157.txt`（此前 3.3V 供电时的 0 字节日志：`jdy_probe_v3_20261227.txt`、`jdy_probe_v3_20261231.txt`） |
 | `rx_esp32s3/uart_diag/uart_diag.ino` | UART1 内部回环自检（验证 ESP32-S3 USB↔UART1 通路） | ✅ 已烧录验证，内部回环通过 |
@@ -28,7 +29,8 @@
 ## 下一步（M2 剩余）
 
 - ✅ **ESP32-S3 BLE Central GATT 测试通过**：`ble_gatt_test.ino`（COM6）连接 `JDY-29`（ADDR `29:01:01:00:03:2f`，RSSI -39 dBm），枚举 4 个服务（`1800` GAP、`FFE0`：FFE1 handle 0x000C + FFE2 handle 0x000F 均 read=0/write=1/writeNR=1/notify=1、`f000ffc0-...` 疑似 OTA、`f0290001-...`）；订阅 FFE1 Notify 后 UART1(GPIO17) 发 4 条数据（3×11B + 22B ASCII）→ Notify 逐字节一致；GATT Write FFE1（withResponse=1）11B → OK → UART1(GPIO18) 收到完全一致 11B；notify_total=5，连接稳定；日志 `docs/logs/ble_gatt_test_20261231.txt`。
-- ⬜ **LD2410C 读帧单测（下一步）**：`D:\HLK-LD2410 Tool\` 上位机或 STM32 USART2 / ESP32-S3 UART 桥接，256000 8N1，VCC=5V（建议 >200mA）。
+- ✅ **LD2410C 读帧单测通过**：`ld2410_test.ino`（COM6，ESP32-S3 UART1 256000 8N1，GPIO18←雷达 TX、GPIO17→雷达 RX，VCC=5V），10 Hz 连续上报 23B 帧；9 s `frames=117 valid=117 badTail=0`，12 s 抓包 122 帧有效（BOTH 103 / STATIC 19）；修正 `docs/04` 帧字段偏移（探测距离 9–10、0x55 偏移 11、0x00 偏移 12）；日志 `docs/logs/ld2410_test_20261231.txt`。
+- ⬜ **下一步 M3**：确认 STM32 烧录方式并编写发射端固件（USART2 256000 读 LD2410C → 组 11 字节帧/CRC8 → USART1 9600 写 JDY-29 → RTC 每日 3 h 窗口/心跳）。
 - 完成后进入 M3 发射端固件、M4 正式接收端固件（状态解析 / CRC8 / LED 保持 5 s / 失联 2 s 后 2 Hz 闪）。
 
 ## 待编写（计划）

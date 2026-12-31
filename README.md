@@ -49,15 +49,15 @@
 
 ## 当前状态
 
-- **阶段**：M0/M1 已完成；**M2 模块单测进行中（约 70%）**。
+- **阶段**：M0/M1/M2 已完成；**M3 发射端固件待开始（下一步）**。
   - ✅ ESP32-S3 工具链/烧录（COM6，CH343 USB-UART，UART0 输出构建 `esp32:esp32:esp32s3:USBMode=default,CDCOnBoot=default,UploadMode=default`）、`jdy_bridge`、`uart_diag` 回环、`jdy_probe` v3；
   - ✅ 供电修复：JDY 载板 **VCC 必须接 5V（3.6–6V），只给 3.3V 不启动**（IO 仍 3.3V、GND 共地），改接 5V 后 AT 恢复；
   - ✅ AT 配置读取（COM6，9600 8N1 + CRLF）：`AT+VERSION` → `+VER=JDY-29-V1.3,OTA=0169`；`AT+BAUD` → `+BAUD=4`；`AT+NAME` → `+NAME=JDY-29`；`AT+LADDR` → `+LADDR=29010100032F`；`AT+PIN` → `+PIN=123456`；`AT+ENLOG` → `+ENLOG=1`；`AT+STAT` → `+STAT=0`；裸 `AT`、小写 `at`、仅 CR/LF、无行尾、`AT+BLEEN1`/`AT+BLEEN1?` 均无回复；
   - ✅ BLE 扫描（`ble_scan.ino`，COM6，约 12 s）确认广播：ADDR `29:01:01:00:03:2f`（与 LADDR 一致）、NAME `JDY-29`、RSSI -59 dBm；广播 `02 01 06 03 02 E0 FF 0B FF 90 01 88 A0 29 01 01 00 03 2F 07 09 4A 44 59 2D 32 39` = Flags 0x06 + Service UUID FFE0 + Manufacturer Data（company 0x0190，数据 `88 A0 29 01 01 00 03 2F`）+ Complete Local Name `JDY-29`；**无自定义应用数据（无 State/距离/能量）** → 不能无连接广播传感器数据，必须 GATT 连接透传；
   - ✅ **BLE Central / GATT 测试（`ble_gatt_test.ino`，COM6，日志 `docs/logs/ble_gatt_test_20261231.txt`）**：连接 `29:01:01:00:03:2f` 成功，RSSI -39 dBm；枚举 4 个服务——`1800`（GAP，2A00/2A01/2A02/2A04 只读）、**`FFE0`（FFE1 handle 0x000C + FFE2 handle 0x000F，均 Read=0 / Write=1 / WriteNoResp=1 / Notify=1）**、`f000ffc0-0451-4000-b000-000000000000`（疑似 OTA）、`f0290001-4a44-5929-8000-4a4459464143`；订阅 FFE1 Notify 成功；UART1(GPIO17)→JDY→Notify 4 条（3 帧 11B + 1 条 22B ASCII）逐字节一致；GATT Write FFE1（withResponse=1）11B → OK → UART1(GPIO18) 收到完全一致的 11B；总计 notify=5，连接保持稳定；
   - ✅ `ble_gatt_test.ino` 已把 JDY-29 的 AT（`+VER=JDY-29-V1.3,OTA=0169`）和 BLE 广播/连接确认在同一固件里复测通过；**JDY 长时间空闲后可能不广播且 AT 无回复，断电重上电恢复**（待确认是否休眠）；
-  - ⬜ LD2410C 读帧单测（**下一步**）。
-- **已完成**：需求梳理、系统方案、接线表、通信协议、PC 端协议参考实现（自测通过）、GitHub 公共仓库（<https://github.com/Yushuhello/human-presence-lamp>）、硬件采购、模块实测与身份更正、ESP32-S3 核心板资料确认（HW-678A/HW-678B）、系统流程图（`docs/diagrams/系统流程图.md`）、ESP32-S3 串口桥/探针/回环/扫描测试程序与实测日志（`docs/logs/`）、子代理代码审查与问题修复。
+  - ✅ **LD2410C 读帧单测（`ld2410_test.ino`，COM6，日志 `docs/logs/ld2410_test_20261231.txt`）**：ESP32-S3 UART1 256000 8N1（GPIO18←雷达 UART_TX，GPIO17→雷达 UART_RX，VCC=5V，GND 共地，OUT 悬空；先拔掉 JDY 的 GPIO17/18 信号线）；10 Hz 连续上报，23B 帧 `F4 F3 F2 F1 0D 00 02 AA ... 55 00 F8 F7 F6 F5`；9 s `frames=117 valid=117 badTail=0`，12 s 抓包 122 帧有效（BOTH 103 / STATIC 19，运动/静止距离 30–82 cm，探测距离 35–42 cm，能量常为 100）；实测示例 `state=3(BOTH) motion=59cm/100 static=46cm/100 detect=42cm`；
+- **已完成**：需求梳理、系统方案、接线表、通信协议、PC 端协议参考实现（自测通过）、GitHub 公共仓库（<https://github.com/Yushuhello/human-presence-lamp>）、硬件采购、模块实测与身份更正、ESP32-S3 核心板资料确认（HW-678A/HW-678B）、系统流程图（`docs/diagrams/系统流程图.md`）、ESP32-S3 串口桥/探针/回环/扫描/GATT/雷达测试程序与实测日志（`docs/logs/`）、子代理代码审查与问题修复。
 - **尚未开始**：M3 发射端 STM32 固件（`firmware/tx` 待建）、M4 ESP32-S3 正式接收端固件（GATT 收帧 / 状态解析 / CRC8 / LED 保持 5 s / 2 s 失联后 2 Hz 闪）、M5 联调与 M6 验收。
 
 ## ⚠️ 待确认问题与关键约束

@@ -7,7 +7,7 @@
   "note": {
     "title": "Current status (2026-12-31)",
     "lines": [
-      "M0 / M1 done; M2 module tests ~70% (GATT test passed; LD2410C frame read next)",
+      "M0 / M1 / M2 done; next: M3 STM32 TX firmware (LD2410C read verified: 10 Hz, 117/117 valid, log ld2410_test_20261231.txt)",
       "JDY-29-V1.3 (actual firmware): AT replies at 5V; 9600 8N1 CRLF; +LADDR=29010100032F",
       "ble_scan: JDY-29 RSSI -59 dBm; ADV includes FFE0; no custom app data",
       "ble_gatt_test DONE (22:58): FFE0/FFE1 0x000C + FFE2 0x000F Notify+Write; 11B UART<->BLE byte-exact (log: docs/logs/ble_gatt_test_20261231.txt)",
@@ -196,13 +196,14 @@
               ["Verified", "ble_scan.ino: JDY-29 at 29:01:01:00:03:2f, RSSI -59 dBm; ADV = Flags 0x06 + FFE0 + MFG 0x0190 + Local Name JDY-29, no custom app data"],
               ["Verified", "JDY-29-V1.3 AT at 5V: 9600 8N1 CRLF; AT+LADDR=29010100032F; AT+PIN=123456; AT+STAT=0"],
               ["Verified", "ble_gatt_test.ino: 4 services (1800 GAP, FFE0, f000ffc0-... likely OTA, f0290001-...); UART1->Notify 4 (3x11B+22B) byte-exact; GATT Write FFE1 -> UART1 RX exact 11B; notify_total=5"],
-              ["Pending", "LD2410C frame read (M2 next); M4 formal RX firmware (CRC/hold 5s/timeout 2s/2Hz blink/reconnect) not started"],
+              ["Verified", "ld2410_test.ino (ESP32-S3 UART1 256000 8N1): LD2410C 10 Hz, 23B frames; 9 s frames=117 valid=117 badTail=0; example state=3(BOTH) motion=59cm/100 static=46cm/100 detect=42cm"],
+              ["Pending", "M3 STM32 TX firmware next; M4 formal RX firmware (CRC/hold 5s/timeout 2s/2Hz blink/reconnect) not started"],
               ["Note", "JDY-29 may stop advertising and ignore AT after long idle; power-cycle restores (suspect sleep/wiring)"]
             ]
           }
         }
       ],
-      "footer": "M2 module tests ~70%: GATT test passed; LD2410C frame read next. M4 RX firmware not started\nSecond JDY-29 carrier and RX STM32 are idle for now",
+      "footer": "M2 complete: GATT + LD2410C read verified. Next: M3 TX firmware; M4 RX firmware not started\nSecond JDY-29 carrier and RX STM32 are idle for now",
       "refs": [
         { "kind": "file", "title": "Wiring guide §2.2 (ESP32-S3 serial bridge)", "path": "docs/03-接线说明.md", "start": 126, "end": 147 },
         { "kind": "file", "title": "BLE scan sketch", "path": "firmware/rx_esp32s3/ble_scan/ble_scan.ino", "start": 1, "end": 30 }
