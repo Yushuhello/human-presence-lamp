@@ -1,6 +1,6 @@
 # 对话与实测日志
 
-> 最后更新：2026-12-31 22:20
+> 最后更新：2026-12-31 23:01
 > 说明：本目录保存对话记录与 2026-12-31 实测日志；日志正文未做改动，仅在此索引说明。
 
 ## 对话记录
@@ -14,5 +14,8 @@
 - `jdy_probe_v3_20261231.txt`：改用 CH343 USB-UART 口 COM6、UART0 输出构建重测；RX 电平正常，但所有命令/行尾/校验位/波特率仍 0 字节回复——当时模块载板仅接 3.3V（低于 3.6–6V 要求，不启动），为供电问题。
 - `jdy_probe_v3_20261231_2157.txt`：**载板 VCC 改接 5V 后的实测日志**：`AT+VERSION`→`+VER=JDY-29-V1.3,OTA=0169`；`AT+BAUD`→`+BAUD=4`（9600）；`AT+NAME`→`+NAME=JDY-29`；`AT+LADDR`→`+LADDR=29010100032F`；`AT+PIN`→`+PIN=123456`；`AT+ENLOG`→`+ENLOG=1`；`AT+STAT`→`+STAT=0`（未连接）；裸 `AT`、小写 `at`、仅 CR、仅 LF、无行尾、`AT+BLEEN1`/`AT+BLEEN1?` 均无回复；仅 9600 有效（9600 下 8E1/8O1 也回）。
 - `ble_scan_20261231.txt`：**ESP32-S3 BLE 扫描日志（COM6，约 12 s）**：扫到 `JDY-29`，ADDR `29:01:01:00:03:2f`，RSSI -59 dBm；广播 `02 01 06 03 02 E0 FF 0B FF 90 01 88 A0 29 01 01 00 03 2F 07 09 4A 44 59 2D 32 39` = Flags 0x06 + Service UUID FFE0 + Manufacturer Data（company 0x0190，数据 `88 A0 29 01 01 00 03 2F`）+ Complete Local Name `JDY-29`；无自定义应用数据（无 State/距离/能量）→ 必须 GATT 连接透传。日志同时包含周围其他 BLE 设备。
+- `ble_gatt_test_20261231.txt`：**ESP32-S3 BLE Central / GATT 测试日志（COM6，2026-12-31 22:58，3993 字节）**：开机 UART1 AT ping 得到 27B `+VER=JDY-29-V1.3,OTA=0169\r\n`；扫描到 `JDY-29`（RSSI -39 dBm，ADV 27B）；连接成功后枚举 4 个服务：①`1800` GAP（2A00/2A01/2A02/2A04 只读）；②**`ffe0`（handle 0x000A）：`FFE1` handle 0x000C、`FFE2` handle 0x000F，均 read=0 write=1 writeNR=1 notify=1 indicate=0**；③`f000ffc0-0451-4000-b000-000000000000`（f000ffc1 0x0013 / f000ffc2 0x0016，均 write=1/writeNR=1/notify=1，疑似 OTA）；④`f0290001-4a44-5929-8000-4a4459464143`（char `ffe2` handle 0x001A read=1/write=1/notify=1）。选 `FFE0/FFE1`，`subscribe Notify: OK`。Phase1 UART1(GPIO17)→JDY RXD→BLE Notify 4 条逐字节一致：`A5 5A 01 01 03 B9 00 40 3B 01 E2`、`A5 5A 01 02 00 00 00 00 00 01 AD`、`A5 5A 01 03 02 78 00 00 2A 01 8B`（各 11B）+ ASCII `JDY29-GATT-UART-TEST\r\n`（22B）。Phase2 GATT Write FFE1（withResponse=1）`A5 5A 01 01 03 B9 00 40 3B 01 E2` → OK → UART1(GPIO18) 收到完全一致的 11B。Phase3 再发 `A5 5A 01 04 01 42 00 21 00 01 6C` → Notify 11B 一致。结尾：`GATT_TEST_DONE`、`SUMMARY: service=FFE0(char FFE1) notify_total=5 phase1=4 phase2_uart_rx=11 write=OK`；随后 uptime 18.5s–38.6s 多次 `STATUS: connected=1 notify_total=5 test_done=1`（连接稳定）。
+  - 追加注意：本次重测前 JDY-29 曾处于 AT 无回复且不广播状态（此前 22:52 测试 0 字节），用户断电重新上电（VCC=5V）后恢复；疑似低功耗休眠或接线，需纳入 M4 断线重连/心跳设计。
+  - 同日失败记录：`ble_gatt_test_20261231.txt` 22:52 版本（已被 22:58 成功版本覆盖）曾显示 AT ping 0 字节、扫描 8 设备无 JDY-29；不再单独保留。
 
 > 备注：`docs/manuals/JDY-31-V1.3_SPP_Manual_*.pdf` 是经典 JDY-31 SPP 模块手册，仅存档参考，不适用于手上这块实测为 JDY-29 的 BLE 模块。

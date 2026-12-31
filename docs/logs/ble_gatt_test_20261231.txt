@@ -1,0 +1,78 @@
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x1 (POWERON),boot:0x8 (SPI_FAST_FLASH_BOOT)
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x1050
+load:0x403c8700,len:0xcf0
+load:0x403cb700,len:0x30e4
+entry 0x403c889c
+�
+================================================================
+ESP32-S3 BLE Central / GATT test for JDY-29 (JDY-31B carrier)
+================================================================
+UART1: TX=GPIO17 -> JDY RXD, RX=GPIO18 <- JDY TXD, 9600 8N1
+UART1 AT ping (AT+VERSION): 27 bytes: 2B 56 45 52 3D 4A 44 59 2D 32 39 2D 56 31 2E 33 2C 4F 54 41 3D 30 31 36 39 0D 0A
+BLE init OK; target JDY-29 29:01:01:00:03:2f; reference FFE0/FFE1
+
+>>> Scanning 6s for JDY-29 ... (JDY VCC must be 5V)
+Scan results: 8
+  DEV addr=68:72:c3:80:6c:5d name=(none) rssi=-84 adv=28 payloadHit=0
+  DEV addr=5c:6e:17:66:97:9b name=(none) rssi=-30 adv=31 payloadHit=0
+  DEV addr=29:01:01:00:03:2f name=JDY-29 rssi=-39 adv=27 payloadHit=1
+FOUND target by addr: 29:01:01:00:03:2f
+  DEV addr=c8:28:32:07:f6:85 name=(none) rssi=-93 adv=19 payloadHit=0
+  DEV addr=31:22:ca:69:16:46 name=(none) rssi=-81 adv=31 payloadHit=0
+  DEV addr=63:08:1e:0a:dc:dc name=(none) rssi=-63 adv=38 payloadHit=0
+  DEV addr=78:da:07:ee:10:65 name=(none) rssi=-75 adv=20 payloadHit=0
+  DEV addr=fd:d7:b3:29:2e:ef name=(none) rssi=-73 adv=8 payloadHit=0
+
+=== CONNECT ===
+ADDR : 29:01:01:00:03:2f
+NAME : JDY-29
+RSSI : -39 dBm
+ADV  : 27 bytes | 02 01 06 03 02 E0 FF 0B FF 90 01 88 A0 29 01 01 00 03 2F 07 09 4A 44 59 2D 32 39
+Connecting to 29:01:01:00:03:2f ...
+connect OK
+Services discovered: 4
+SERVICE uuid=1800 handle=0x0001 chars=4
+  CHAR uuid=2a00 handle=0x0003 read=1 write=0 writeNR=0 notify=0 indicate=0
+  CHAR uuid=2a01 handle=0x0005 read=1 write=0 writeNR=0 notify=0 indicate=0
+  CHAR uuid=2a02 handle=0x0007 read=1 write=0 writeNR=0 notify=0 indicate=0
+  CHAR uuid=2a04 handle=0x0009 read=1 write=0 writeNR=0 notify=0 indicate=0
+SERVICE uuid=ffe0 handle=0x000A chars=2
+  CHAR uuid=ffe1 handle=0x000C read=0 write=1 writeNR=1 notify=1 indicate=0
+  -> matched FFE0/FFE1 (reference)
+  CHAR uuid=ffe2 handle=0x000F read=0 write=1 writeNR=1 notify=1 indicate=0
+SERVICE uuid=f000ffc0-0451-4000-b000-000000000000 handle=0x0011 chars=2
+  CHAR uuid=f000ffc1-0451-4000-b000-000000000000 handle=0x0013 read=0 write=1 writeNR=1 notify=1 indicate=0
+  CHAR uuid=f000ffc2-0451-4000-b000-000000000000 handle=0x0016 read=0 write=1 writeNR=1 notify=1 indicate=0
+SERVICE uuid=f0290001-4a44-5929-8000-4a4459464143 handle=0x0018 chars=1
+  CHAR uuid=ffe2 handle=0x001A read=1 write=1 writeNR=0 notify=1 indicate=0
+Selected service=ffe0 char=ffe1 handle=0x000C
+subscribe Notify: OK
+
+=== TEST PHASE 1: UART1(GPIO17) -> JDY-29 -> BLE Notify ===
+UART1 TX frame1: A5 5A 01 01 03 B9 00 40 3B 01 E2
+NOTIFY #1 t=10799ms len=11: A5 5A 01 01 03 B9 00 40 3B 01 E2
+UART1 TX frame2: A5 5A 01 02 00 00 00 00 00 01 AD
+NOTIFY #2 t=11799ms len=11: A5 5A 01 02 00 00 00 00 00 01 AD
+UART1 TX frame3: A5 5A 01 03 02 78 00 00 2A 01 8B
+NOTIFY #3 t=12797ms len=11: A5 5A 01 03 02 78 00 00 2A 01 8B
+UART1 TX ascii(22): 4A 44 59 32 39 2D 47 41 54 54 2D 55 41 52 54 2D 54 45 53 54 0D 0A
+NOTIFY #4 t=13817ms len=22: 4A 44 59 32 39 2D 47 41 54 54 2D 55 41 52 54 2D 54 45 53 54 0D 0A
+PHASE1 result: notify_received=4
+
+=== TEST PHASE 2: BLE Write(FFE1) -> JDY-29 -> UART1(GPIO18) ===
+GATT write 11 bytes (withResponse=1): OK
+UART1 RX after GATT write: 11 bytes: A5 5A 01 01 03 B9 00 40 3B 01 E2
+UART1 TX final check: A5 5A 01 04 01 42 00 21 00 01 6C
+NOTIFY #5 t=17552ms len=11: A5 5A 01 04 01 42 00 21 00 01 6C
+PHASE3 result: notify_received=1
+=== GATT_TEST_DONE ===
+SUMMARY: service=FFE0(char FFE1) notify_total=5 phase1=4 phase2_uart_rx=11 write=OK
+STATUS: connected=1 notify_total=5 test_done=1 uptime=18556ms
+STATUS: connected=1 notify_total=5 test_done=1 uptime=23567ms
+STATUS: connected=1 notify_total=5 test_done=1 uptime=28587ms
+STATUS: connected=1 notify_total=5 test_done=1 uptime=33607ms
+STATUS: connected=1 notify_total=5 test_done=1 uptime=38627ms

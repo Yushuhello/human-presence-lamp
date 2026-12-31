@@ -7,10 +7,11 @@
   "note": {
     "title": "Current status (2026-12-31)",
     "lines": [
-      "M0 / M1 done; M2 module tests in progress",
+      "M0 / M1 done; M2 module tests ~70% (GATT test passed; LD2410C frame read next)",
       "JDY-29-V1.3 (actual firmware): AT replies at 5V; 9600 8N1 CRLF; +LADDR=29010100032F",
-      "BLE scan found JDY-29 (RSSI -59 dBm; ADV includes FFE0; no custom app data)",
-      "Next: BLE Central GATT connect + FFE0/FFE1 enumeration + 11B frame TX/RX; M3 / M4 not started; Q-02 / Q-03 pending"
+      "ble_scan: JDY-29 RSSI -59 dBm; ADV includes FFE0; no custom app data",
+      "ble_gatt_test DONE (22:58): FFE0/FFE1 0x000C + FFE2 0x000F Notify+Write; 11B UART<->BLE byte-exact (log: docs/logs/ble_gatt_test_20261231.txt)",
+      "M3 / M4 not started; Q-02 / Q-03 pending; JDY may stop advertising after long idle -> power-cycle restores"
     ]
   },
   "steps_label": "TX/RX flow",
@@ -92,14 +93,14 @@
       "title": "Wireless Link · BLE GATT · 11-byte Frame",
       "sub": "JDY-29 GATT server -> ESP32-S3 GATT client | 5 Hz (200 ms)",
       "step": 2,
-      "status": "building",
+      "status": "live",
       "width": 340,
       "sections": [
         {
           "tiles": [
             {
               "label": "BLE 5.2 GATT pass-through",
-              "sub": "JDY-29 GATT server · ESP32-S3 Central/GATT client · FFE0 / FFE1 (Notify + Write; UUID/attrs to confirm by enumeration)"
+              "sub": "JDY-29 GATT server · ESP32-S3 Central/GATT client · FFE0/FFE1 (handle 0x000C) + FFE2 (0x000F): Notify + Write + WriteNoResp (verified)"
             },
             {
               "label": "5 Hz TX cadence",
@@ -107,8 +108,8 @@
             },
             {
               "label": "Link mode: BLE GATT",
-              "sub": "ADV has only Flags/FFE0/MFG 0x0190/Name, no custom app data -> connectionless broadcast ruled out; use GATT pass-through",
-              "status": "building"
+              "sub": "ADV has only Flags/FFE0/MFG 0x0190/Name, no custom app data -> GATT pass-through; connect OK at RSSI -39 dBm, notify_total=5",
+              "status": "live"
             }
           ],
           "cols": 1,
@@ -133,7 +134,7 @@
           "text": "RX synchronizes by header A5 5A + fixed 11-byte length + CRC8; bad CRC or non-header bytes are ignored"
         }
       ],
-      "footer": "Q-04 / Q-05 resolved: JDY-29 AT verified, link = BLE GATT pass-through\nProtocol: docs/04 §2",
+      "footer": "GATT verified: FFE0/FFE1 0x000C + FFE2 0x000F Notify+Write; 11B UART<->BLE byte-exact\nProtocol: docs/04 §2 | log: docs/logs/ble_gatt_test_20261231.txt",
       "refs": [
         { "kind": "file", "title": "Protocol design §2", "path": "docs/04-通信协议设计.md", "start": 61, "end": 110 }
       ]
@@ -168,7 +169,7 @@
           "tiles": [
             {
               "label": "BLE Central / GATT",
-              "sub": "ble_scan.ino done: found JDY-29 (29:01:01:00:03:2f, RSSI -59 dBm); next: connect + enumerate FFE0/FFE1"
+              "sub": "ble_gatt_test.ino done: connected 29:01:01:00:03:2f (RSSI -39 dBm); FFE0/FFE1 (0x000C) Notify+Write verified; FFE2 (0x000F) same"
             },
             {
               "label": "Sync + CRC8",
@@ -194,12 +195,14 @@
               ["Board", "ESP32-S3 core board HW-678A/HW-678B (dual Type-C: COM=CH343, USB-OTG=native USB); external LED GPIO4, onboard WS2812 GPIO48"],
               ["Verified", "ble_scan.ino: JDY-29 at 29:01:01:00:03:2f, RSSI -59 dBm; ADV = Flags 0x06 + FFE0 + MFG 0x0190 + Local Name JDY-29, no custom app data"],
               ["Verified", "JDY-29-V1.3 AT at 5V: 9600 8N1 CRLF; AT+LADDR=29010100032F; AT+PIN=123456; AT+STAT=0"],
-              ["Pending", "BLE Central GATT connect + FFE0/FFE1 enumeration + Notify/Write 11B frames; LD2410C frame read (M3/M4 not started)"]
+              ["Verified", "ble_gatt_test.ino: 4 services (1800 GAP, FFE0, f000ffc0-... likely OTA, f0290001-...); UART1->Notify 4 (3x11B+22B) byte-exact; GATT Write FFE1 -> UART1 RX exact 11B; notify_total=5"],
+              ["Pending", "LD2410C frame read (M2 next); M4 formal RX firmware (CRC/hold 5s/timeout 2s/2Hz blink/reconnect) not started"],
+              ["Note", "JDY-29 may stop advertising and ignore AT after long idle; power-cycle restores (suspect sleep/wiring)"]
             ]
           }
         }
       ],
-      "footer": "M2 module tests in progress; M4 RX firmware not started\nSecond JDY-29 carrier and RX STM32 are idle for now",
+      "footer": "M2 module tests ~70%: GATT test passed; LD2410C frame read next. M4 RX firmware not started\nSecond JDY-29 carrier and RX STM32 are idle for now",
       "refs": [
         { "kind": "file", "title": "Wiring guide §2.2 (ESP32-S3 serial bridge)", "path": "docs/03-接线说明.md", "start": 126, "end": 147 },
         { "kind": "file", "title": "BLE scan sketch", "path": "firmware/rx_esp32s3/ble_scan/ble_scan.ino", "start": 1, "end": 30 }
@@ -244,7 +247,7 @@
   ],
   "links": [
     { "id": "tx-link", "from": "tx", "to": "link", "label": "11B frame @ 5Hz", "start": "right", "end": "left" },
-    { "id": "link-rx", "from": "link", "to": "rx", "label": "BLE GATT FFE0/FFE1", "kind": "planned", "start": "right", "end": "left" },
+    { "id": "link-rx", "from": "link", "to": "rx", "label": "BLE GATT FFE0/FFE1 verified", "start": "right", "end": "left" },
     { "id": "rx-led", "from": "rx", "to": "led", "label": "GPIO4", "start": "right", "end": "left" }
   ]
 }

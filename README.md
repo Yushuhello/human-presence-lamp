@@ -21,7 +21,7 @@
 
                     BLE GATT 连接透传（JDY-29 = GATT Server/Peripheral）
                     ESP32-S3 = Central/GATT Client
-                    参考服务 FFE0 / 特征 FFE1（Notify 收 + Write 发，待枚举验证）
+                    服务 FFE0 / 特征 FFE1（Notify 收 + Write 发，已实测通过）
                     载荷：同一 11 字节应用层帧
 
 ┌──────────────────────── 接收端 (RX, ESP32-S3) ──────────────┐
@@ -49,19 +49,20 @@
 
 ## 当前状态
 
-- **阶段**：M0/M1 已完成；**M2 模块单测进行中（约 40%）**。
+- **阶段**：M0/M1 已完成；**M2 模块单测进行中（约 70%）**。
   - ✅ ESP32-S3 工具链/烧录（COM6，CH343 USB-UART，UART0 输出构建 `esp32:esp32:esp32s3:USBMode=default,CDCOnBoot=default,UploadMode=default`）、`jdy_bridge`、`uart_diag` 回环、`jdy_probe` v3；
   - ✅ 供电修复：JDY 载板 **VCC 必须接 5V（3.6–6V），只给 3.3V 不启动**（IO 仍 3.3V、GND 共地），改接 5V 后 AT 恢复；
   - ✅ AT 配置读取（COM6，9600 8N1 + CRLF）：`AT+VERSION` → `+VER=JDY-29-V1.3,OTA=0169`；`AT+BAUD` → `+BAUD=4`；`AT+NAME` → `+NAME=JDY-29`；`AT+LADDR` → `+LADDR=29010100032F`；`AT+PIN` → `+PIN=123456`；`AT+ENLOG` → `+ENLOG=1`；`AT+STAT` → `+STAT=0`；裸 `AT`、小写 `at`、仅 CR/LF、无行尾、`AT+BLEEN1`/`AT+BLEEN1?` 均无回复；
   - ✅ BLE 扫描（`ble_scan.ino`，COM6，约 12 s）确认广播：ADDR `29:01:01:00:03:2f`（与 LADDR 一致）、NAME `JDY-29`、RSSI -59 dBm；广播 `02 01 06 03 02 E0 FF 0B FF 90 01 88 A0 29 01 01 00 03 2F 07 09 4A 44 59 2D 32 39` = Flags 0x06 + Service UUID FFE0 + Manufacturer Data（company 0x0190，数据 `88 A0 29 01 01 00 03 2F`）+ Complete Local Name `JDY-29`；**无自定义应用数据（无 State/距离/能量）** → 不能无连接广播传感器数据，必须 GATT 连接透传；
-  - ⬜ BLE Central 连接 JDY-29、枚举 FFE0/FFE1、收发验证 11 字节帧（**下一步**）；
-  - ⬜ LD2410C 读帧单测。
+  - ✅ **BLE Central / GATT 测试（`ble_gatt_test.ino`，COM6，日志 `docs/logs/ble_gatt_test_20261231.txt`）**：连接 `29:01:01:00:03:2f` 成功，RSSI -39 dBm；枚举 4 个服务——`1800`（GAP，2A00/2A01/2A02/2A04 只读）、**`FFE0`（FFE1 handle 0x000C + FFE2 handle 0x000F，均 Read=0 / Write=1 / WriteNoResp=1 / Notify=1）**、`f000ffc0-0451-4000-b000-000000000000`（疑似 OTA）、`f0290001-4a44-5929-8000-4a4459464143`；订阅 FFE1 Notify 成功；UART1(GPIO17)→JDY→Notify 4 条（3 帧 11B + 1 条 22B ASCII）逐字节一致；GATT Write FFE1（withResponse=1）11B → OK → UART1(GPIO18) 收到完全一致的 11B；总计 notify=5，连接保持稳定；
+  - ✅ `ble_gatt_test.ino` 已把 JDY-29 的 AT（`+VER=JDY-29-V1.3,OTA=0169`）和 BLE 广播/连接确认在同一固件里复测通过；**JDY 长时间空闲后可能不广播且 AT 无回复，断电重上电恢复**（待确认是否休眠）；
+  - ⬜ LD2410C 读帧单测（**下一步**）。
 - **已完成**：需求梳理、系统方案、接线表、通信协议、PC 端协议参考实现（自测通过）、GitHub 公共仓库（<https://github.com/Yushuhello/human-presence-lamp>）、硬件采购、模块实测与身份更正、ESP32-S3 核心板资料确认（HW-678A/HW-678B）、系统流程图（`docs/diagrams/系统流程图.md`）、ESP32-S3 串口桥/探针/回环/扫描测试程序与实测日志（`docs/logs/`）、子代理代码审查与问题修复。
 - **尚未开始**：M3 发射端 STM32 固件（`firmware/tx` 待建）、M4 ESP32-S3 正式接收端固件（GATT 收帧 / 状态解析 / CRC8 / LED 保持 5 s / 2 s 失联后 2 Hz 闪）、M5 联调与 M6 验收。
 
 ## ⚠️ 待确认问题与关键约束
 
-1. **链路方案（Q-05，已确认并关闭）**：采用 **BLE GATT 连接透传**——JDY-29 作 GATT Server/Peripheral，ESP32-S3 作 Central/GATT Client；参考服务 `FFE0`、特征 `FFE1`（Notify 收 + Write 发）。**注意：FFE0/FFE1 目前只是参考与待验证，尚未经 GATT 枚举实测确认**；载荷仍是同一 11 字节应用层帧（见 `docs/04`）。已验证：JDY-29 广播无自定义应用数据，因此“无连接广播传感器数据”不可行。
+1. **链路方案（Q-05，已确认并关闭）**：采用 **BLE GATT 连接透传**——JDY-29 作 GATT Server/Peripheral，ESP32-S3 作 Central/GATT Client；**2026-12-31 22:58 GATT 枚举实测确认**服务 `FFE0`（`0000ffe0-...`）下 `FFE1`（handle 0x000C，Notify + Write + WriteNoResp）与 `FFE2`（handle 0x000F，同属性）；选 `FFE1` 做 Notify 收 + Write 发。载荷仍是同一 11 字节应用层帧（见 `docs/04`）。已验证：JDY-29 广播无自定义应用数据，因此“无连接广播传感器数据”不可行。
 2. **Q-02：“每天启动时间为 3h”的含义**：暂按“每天连续工作 3 小时（默认 19:00–22:00，可配置）”规划；若理解为“每天启动 3 次”，需调整定时方案。
 3. **Q-03：接收端是否电池供电**：暂按 USB 5V 供电规划，待确认。
 4. **硬件关键约束**：
@@ -70,7 +71,7 @@
    - 运行时/调试串口用 **COM6**（CH343，VID:PID `1A86:55D3`，115200），构建选项 `USBMode=default,CDCOnBoot=default,UploadMode=default`（UART0 输出）；原生 USB 口（旧 COM3 方案）已作废。
    - 发射端接线：STM32 USART2 接 LD2410C（PA3←雷达 TX，PA2→雷达 RX，雷达 UART 256000 8N1，VCC 5V/建议 5V/>200mA）；USART1 PA9=TX→JDY RXD、PA10=RX←JDY TXD；JDY 载板 VCC=5V、GND=GND、IO 3.3V、默认 9600 8N1。
    - ESP32-S3 串口测试接线：GPIO17(UART1 TX)→JDY RXD、GPIO18(UART1 RX)←JDY TXD、JDY VCC→5V、GND 共地。
-5. **资料缺口**：JDY-29 完整 AT/GATT 资料仍缺；`docs/manuals/` 的 JDY-31 V1.3 SPP 手册仅存档参考。GATT 服务/特征与 Notify/Write 属性以下一步枚举结果为准。
+5. **资料缺口与实测结论**：JDY-29 完整 AT 手册仍缺（仅实测读配置指令，未验证修改类指令）；`docs/manuals/` 的 JDY-31 V1.3 SPP 手册仅存档参考。GATT 服务/特征/句柄/属性已由 `ble_gatt_test.ino` 枚举确认（见上）；其他服务为 `1800` GAP、`f000ffc0-...`（疑似 OTA）、`f0290001-...`。
 
 ## 许可证
 
