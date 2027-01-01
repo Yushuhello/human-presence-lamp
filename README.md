@@ -51,7 +51,7 @@
 
 ## 当前状态
 
-- **阶段**：M0/M1/M2 已完成；**M3 发射端固件已完整构建并用 ST-Link 烧录成功**（arm-none-eabi-gcc + CubeF1 HAL；Flash 8244 B/12.58%，RAM 2008 B/9.80%；等待接 LD2410C/JDY-29 联调）；**M4 接收端固件编译通过（err 0 / warnings 0），待烧录 COM6 真机验证**。
+- **阶段**：M0/M1/M2 已完成；**M3 发射端固件已完整构建并用 ST-Link 烧录成功**（arm-none-eabi-gcc + CubeF1 HAL；Flash 8244 B/12.58%，RAM 2008 B/9.80%）；SWD 实测 USART1 5 Hz 合法 11B 帧正常（心跳），USART2 雷达 0 字节待查出 5V/接线；**M4 接收端固件编译通过（err 0 / warnings 0），待烧录 COM6 真机验证**。
   - ✅ ESP32-S3 工具链/烧录（COM6，CH343 USB-UART，UART0 输出构建 `esp32:esp32:esp32s3:USBMode=default,CDCOnBoot=default,UploadMode=default`）、`jdy_bridge`、`uart_diag` 回环、`jdy_probe` v3；
   - ✅ 供电修复：JDY 载板 **VCC 必须接 5V（3.6–6V），只给 3.3V 不启动**（IO 仍 3.3V、GND 共地），改接 5V 后 AT 恢复；
   - ✅ AT 配置读取（COM6，9600 8N1 + CRLF）：`AT+VERSION` → `+VER=JDY-29-V1.3,OTA=0169`；`AT+BAUD` → `+BAUD=4`；`AT+NAME` → `+NAME=JDY-29`；`AT+LADDR` → `+LADDR=29010100032F`；`AT+PIN` → `+PIN=123456`；`AT+ENLOG` → `+ENLOG=1`；`AT+STAT` → `+STAT=0`；裸 `AT`、小写 `at`、仅 CR/LF、无行尾、`AT+BLEEN1`/`AT+BLEEN1?` 均无回复；

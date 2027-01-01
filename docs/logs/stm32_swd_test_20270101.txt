@@ -1,0 +1,60 @@
+STM32 发射端 SWD 实测记录（2027-01-01 10:30–10:42）
+=====================================================
+硬件状态：
+- ESP32-S3 已断电，COM 口不存在（无 CH343 设备）
+- STM32F103C8T6 通过 ST-Link V2（VID 0483:PID 3748，chip_id 0x410）连接
+- 用户已确认 PC13 板载 LED 点亮（窗口内，低电平点亮）
+- 用户已接好 LD2410C → STM32（USART2）与 JDY-29 → STM32（USART1）信号线
+
+工具：stlink v1.9.0（st-util.exe + arm-none-eabi-gdb 14.2，读 build/tx_stm32.elf 调试符号，-Os -g3）
+
+1) 寄存器状态（10:30:37 首次 attach）
+- USART1 SR=0x000000C0（TXE=1, TC=1） BRR=0x00001D4C CR1=0x0000200C
+  → 72MHz APB2，9600 8N1，UE+RE+TE 使能，空闲正常
+- USART2 SR=0x000000C0（TXE=1, TC=1） BRR=0x0000008C CR1=0x0000202C
+  → 36MHz APB1，256000 8N1，UE+RE+TE+RXNEIE 使能，空闲正常
+- GPIOC_IDR=0x00001FC0 → PC13=0（LED 亮）
+- RTC_CNTH=1, RTC_CNTL=0x2864=10340 → 计数 75876 s = 21:04:36（在 19:00–22:00 窗口内；
+  此前默认时间 19:00:00 起算）
+
+2) USART1 发送验证（gdb 断点 frame_encode，release 固件）
+- 连续 3 次命中：
+  seq=1 state=0 dist=0 movE=0 staE=0 flags=0x01，now_ms=200
+  seq=2 state=0 dist=0 movE=0 staE=0 flags=0x01，now_ms=400
+  seq=3 state=0 dist=0 movE=0 staE=0 flags=0x01，now_ms=600
+- 发送周期 = 200 ms（5 Hz），seq 逐帧递增，flags=0x01（在窗口内，尚未超过 8s 超时）
+- 首帧抓到的 wire 缓冲区：A5 5A 01 00 00 00 00 00 00 01 14（state=0 心跳，flag=窗口内）
+- 按协议 CRC8（poly 0x07, init 0x00, bytes 2..9）计算：
+  seq=0 → A5 5A 01 00 00 00 00 00 00 01 14（与实测一致）
+  seq=1 → A5 5A 01 01 00 00 00 00 00 01 CB
+  seq=2 → A5 5A 01 02 00 00 00 00 00 01 AD
+→ STM32 主循环、RTC 窗口、调度器 5Hz、11B 组帧/CRC8、USART1 9600 发送均正常工作；
+  即 STM32 侧已经持续在 PA9 向 JDY-29 发送合法 11B 帧（当前为 State=0 心跳，因未收到雷达帧）。
+
+3) USART2 雷达输入验证（失败：0 字节）
+- gdb 打印 parser.stats 全 0：frames_valid=0, payload_rejected=0, bad_tail=0, bad_len=0, junk_bytes=0
+- g_rx_head=0, g_rx_tail=0（g_rx_ring 从未收到任何 USART2 字节）
+- 断点 tx_scheduler_on_radar_frame：continue 等待 40 s 无命中（若雷达 10Hz 有效帧，应每 100ms 命中）
+- 断点 HAL_UART_RxCpltCallback：continue 等待 12 s 无命中
+- GPIOA_IDR=0x0000DF0C → PA3(RX)=1, PA2(TX)=1（空闲高；雷达 TX 未出现活动）
+结论：STM32 的 USART2 配置正确，但 PA3 上没有任何来自 LD2410C 的 256000 8N1 数据帧；
+      问题在雷达供电/接线侧，不在 STM32 固件。
+
+4) BLE 空中侧（未完成验证）
+- STM32 侧 USART1 TX 已确认持续发出合法 11B 帧（见 2）
+- JDY-29 是否收到并通过 BLE Notify 发出：当前无法直接确认（ESP32-S3 断电，无第二中央）
+- 尝试用 PC 自带蓝牙（Intel Bluetooth，bthserv 运行中）+ Python bleak 扫描 8 s：发现 0 个设备
+  （可能原因：JDY-29 未上电/未广播，或 PC BLE 扫描环境受限——仅作为旁证，非定论）
+- 待 JDY-29 确认 5V 供电后，可用 PC/手机/ESP32 BLE Central 连 FFE0/FFE1 Notify 验证
+
+5) 高度可疑的根因：5V 供电缺失
+- 当前 STM32 只由 ST-Link 3.3V 供电（PC 上未见其他相关 COM/USB 设备），ESP32-S3 已断电。
+- LD2410C 需要 VCC 5V（平均 79mA、峰值 >200mA）；JDY-29 载板 VCC 需要 3.6–6V（典型 5V，
+  3.3V 不启动），载板 IO 仍为 3.3V。若两者 VCC 接在 STM32 板 5V 引脚/ESP32 5V 引脚，
+  而板子只由 ST-Link 3.3V 供电或 ESP32 已断电，则 5V 轨没有电，两个模块都不工作。
+- 这与现象吻合：STM32 自身（3.3V）正常亮灯、USART1 照常发送；雷达无任何回传；JDY 不广播。
+- 待用户确认：用万用表测 LD2410C 与 JDY-29 的 VCC–GND 应约 5V；给 STM32 板 USB 5V 或外部 5V
+  （共地；ST-Link 3.3V 与板子 5V 同时接时注意电源冲突），并检查雷达 TX→PA3、JDY RXD←PA9、
+  JDY TXD→PA10 与 GND 连接。
+
+附：测试期间未修改固件/代码，仅通过 SWD 读取与断点观测；测试后已 st-flash reset 让目标继续运行。

@@ -57,6 +57,12 @@ RTC 每日窗口调度，经 USART1 把 11 字节应用层帧写入 JDY-29（BLE
 - 窗口外：不发送，主循环丢弃 USART2 字节。LD2410C 配置命令未实现（只读取+解析默认普通模式上报，模块默认即为普通模式 10 Hz 上报）；Phase 1 雷达 5V 常接。
 - 状态变化不做软件消抖/延时滤波，避免违背“状态变化立即发送”的协议要求；输入滤波体现为帧头/长度/帧尾/负载/状态/能量范围校验与 8 s 超时。
 
+## 上板实测状态（2027-01-01）
+
+- ✅ ST-Link 烧录成功、PC13 亮；SWD 断点验证 USART1 以 5 Hz 持续发送 11B 心跳帧（seq 递增，state=0，flags=0x01；首帧 `A5 5A 01 00 00 00 00 00 00 01 14` 与 CRC8 一致）。
+- ❌ USART2 雷达侧当前 0 字节：`parser.stats` 全 0、`g_rx_head=0`，`tx_scheduler_on_radar_frame`/`HAL_UART_RxCpltCallback` 断点未命中；STM32 USART2 寄存器配置正常。重点排查：**LD2410C 与 JDY-29 的 VCC–GND 是否有 5V**（ST-Link 3.3V 不提供 5V；ESP32 断电后若 5V 取自 ESP32 也无电）、共地与雷达 TX→PA3。
+- ⏳ BLE 空中 Notify 未验证（需 JDY-29 上电后由 PC/ESP32-S3/手机 Central 订阅 FFE0/FFE1）。详见 `docs/logs/stm32_swd_test_20270101.txt`。
+
 ## 主机测试
 
 `host_tests/gen_vectors.py` 调用 `tools/protocol.py` 生成 `protocol_vectors.h`（6 组 11B 帧向量 + 2 组 LD2410C 帧）。
