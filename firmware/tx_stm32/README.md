@@ -82,33 +82,53 @@ sh firmware/tx_stm32/host_tests/check_arm.sh
 
 ## STM32 构建与烧录
 
-`main.c` 是应用层骨架，不含 STM32CubeF1 HAL 源码、CMSIS 设备头、启动文件与链接脚本（本机未安装/未找到 STM32CubeF1 HAL，完整固件链接**未验证**）。接入方式二选一：
+完整固件已用 arm-none-eabi-gcc 14.2.1 + STM32CubeF1 HAL/CMSIS 构建，并通过 ST-Link 烧录校验（2027-01-01 09:53）。
 
-1. **STM32CubeIDE / CubeMX 工程（推荐）**：新建 STM32F103C8Tx 工程，启用 USART1(Asynchronous 9600)、USART2(Asynchronous 256000, 全局中断)、RTC(LSE, 24h)、PC13 GPIO_Output，然后把本目录 `ld2410_parse.*`、`frame_encode.*`、`tx_schedule.*` 与 `main.c` 加入工程：
-   - 若 CubeMX 已生成 `SystemClock_Config`/`MX_*_Init`/`HAL_UART_MspInit`/`stm32f1xx_it.c`，保留 CubeMX 生成的时钟/外设初始化，把 `main.c` 中的业务主循环与回调合并进去，并删除重复定义；
-   - 或直接用 `main.c` 替换 `Core/Src/main.c`，并在工程中定义 `TX_EXTERNAL_IRQ_HANDLERS=1` 避免与 `stm32f1xx_it.c` 的 `SysTick_Handler`/`USART2_IRQHandler` 重名（或删除 `main.c` 末尾对应段）。
-   - 需确保 HAL 配置启用 `HAL_UART_MODULE_ENABLED`、`HAL_RTC_MODULE_ENABLED`、`HAL_GPIO_MODULE_ENABLED`、`HAL_PWR_MODULE_ENABLED`、`HAL_RCC_MODULE_ENABLED`、`HAL_CORTEX_MODULE_ENABLED`。
-2. **命令行 arm-none-eabi-gcc**：需要自行提供 STM32CubeF1 HAL 驱动 + CMSIS + `startup_stm32f103xb.s` + 链接脚本（Flash 64K / RAM 20K），示例（目录按实际路径替换）：
+### 1. 构建
+
+前置：`arm-none-eabi-gcc` 在 PATH；准备 STM32CubeF1（含两个子模块 `cmsis_device_f1`、`stm32f1xx_hal_driver`）：
 
 ```bash
-arm-none-eabi-gcc -mcpu=cortex-m3 -mthumb -std=c99 -Os -Wall -Wextra \
-  -DSTM32F103xB -DUSE_HAL_DRIVER -DTX_EXTERNAL_IRQ_HANDLERS=0 \
-  -I path/to/CMSIS/Device/ST/STM32F1xx/Include -I path/to/CMSIS/Include \
-  -I path/to/STM32F1xx_HAL_Driver/Inc -I firmware/tx_stm32 \
-  firmware/tx_stm32/main.c firmware/tx_stm32/ld2410_parse.c \
-  firmware/tx_stm32/frame_encode.c firmware/tx_stm32/tx_schedule.c \
-  path/to/hal_src/*.c path/to/startup_stm32f103xb.s \
-  -T path/to/STM32F103C8Tx_FLASH.ld -Wl,--gc-sections -specs=nano.specs -specs=nosys.specs \
-  -o build/tx_stm32.elf
+git clone --filter=blob:none --sparse --depth 1 https://github.com/STMicroelectronics/STM32CubeF1.git
+cd STM32CubeF1
+git sparse-checkout set --no-cone 'Drivers/CMSIS/Include/**'
+git clone --depth 1 https://github.com/STMicroelectronics/cmsis_device_f1.git Drivers/CMSIS/Device/ST/STM32F1xx
+git clone --depth 1 https://github.com/STMicroelectronics/stm32f1xx_hal_driver.git Drivers/STM32F1xx_HAL_Driver
 ```
 
-烧录方式（尚未在真机确认）：ST-Link SWD（`PA13`/`PA14`/`GND`/`3.3V`，`st-flash write build/tx_stm32.bin 0x08000000` 或 CubeProgrammer）为主；串口 ISP（`BOOT0=1`，USART1 PA9/PA10 需经 USB-TTL 且与 JDY-29 断开）为备选。注意 ST-Link 3.3V 与板子 USB 5V 不要同时供电。
+然后构建：
+
+```bash
+cd firmware/tx_stm32
+CUBE_F1=C:/path/to/STM32CubeF1 sh build.sh
+```
+
+- 本机可用 `CUBE_F1=C:/Users/123/.cache/stm32cube/STM32CubeF1`（已含上述两个子模块，commit `c8e9a4a` / `a56ee24`）。
+- `build.sh` 在工程路径含中文时自动复制源码到 ASCII 临时目录编译（Windows 版 arm-none-eabi-gcc 不支持中文路径参数），再把产物拷回 `build/`。
+- 产出：`build/tx_stm32.elf / .bin / .hex`；链接脚本 `linker/STM32F103C8TX_FLASH.ld`（64K Flash / 20K RAM）；HAL 配置 `stm32f1xx_hal_conf.h`。
+- 实测（2027-01-01）：`FLASH 8244 B / 64 KB (12.58%)`，`RAM 2008 B / 20 KB (9.80%)`。
+- 相对最初骨架修正：F103 HAL 无 `RCC_OscInitTypeDef.HSEPredivValue`（仅 F105/107 互联型有）；F1 RTC 只有单预分频器（`AsynchPrediv=32767` 得 1 Hz，`OutPut=RTC_OUTPUTSOURCE_NONE`）；F1 无 `__HAL_PWR_VOLTAGESCALING_CONFIG`。
+
+### 2. 烧录（ST-Link SWD，已确认并实测）
+
+接线：ST-Link `SWDIO→PA13`、`SWCLK→PA14`、`GND→GND`、`3.3V→3.3V`（ST-Link 3.3V 与板子 USB 5V 不要同时供电；`BOOT0=0`）。
+
+```bash
+cd firmware/tx_stm32
+sh flash_stlink.sh probe   # 可选：探测目标（应显示 STM32F1xx_MD / chipid 0x410）
+sh flash_stlink.sh         # st-flash --reset write build/tx_stm32.bin 0x08000000
+```
+
+- `STLINK_BIN` 默认 `C:/Users/123/.cache/stlink/stlink-1.9.0-x86_64-w64-mingw32/bin`（stlink v1.9.0 Windows 工具 `st-info.exe` / `st-flash.exe`），可用环境变量覆盖。
+- 实测连接：ST-Link V2 `VID 0483:PID 3748`，固件 V2J37S7，SERNUM `37FF71064E5734368F1C1A43`；目标 `STM32F1xx_MD`，chip_id `0x410`，20 KiB SRAM，报告 128 KiB Flash；`st-flash` 写入后自带校验输出 `Flash written and verified! jolly good!`。
+- 备选串口 ISP（`BOOT0=1`，USART1 PA9/PA10 需经 USB-TTL 且与 JDY-29 断开）未实测。
+- 上电预期：LSE 32.768 kHz 起振且 RTC 初始化成功时，备份域无电池的默认时间落在窗口起点 19:00，PC13 LED 点亮（低电平点亮）；若 LED 不亮且无串口输出，先检查 LSE 是否焊接/起振（见下节）。
 
 ## 已知限制 / 待确认
 
 - **RTC 掉电保持**：STM32F103C8T6 Blue Pill 通常无 VBAT 电池；备份域掉电后 `MX_RTC_Init` 会把 RTC 复位为默认 `2026-01-01 19:00:00`（故意落在窗口起点便于台架立即发包）。实际按真实时间运行需给 VBAT 接纽扣电池/超级电容，或在调试器中设置当前时间；否则每次冷启动后窗口相对上电时间偏移。
 - **LSE 依赖**：假定 Blue Pill 焊有 32.768 kHz 晶振；若 LSE 起振失败 `Error_Handler()` 停住，需按实际板子改 LSI。
-- **完整 STM32 构建/烧录未验证**：本机缺少 STM32CubeF1 HAL 包、启动文件、链接脚本；`main.c` 仅通过 `hal_stub` 语法/类型检查，未生成 `.elf/.bin`，未上真机。烧录与实机联调（雷达真实字节流 → JDY-29 Notify → ESP32-S3）待 M3 硬件阶段完成。
+- **完整构建/烧录已验证（2027-01-01）**：`build.sh` 用 arm-none-eabi-gcc 14.2.1 完整链接生成 `.elf/.bin/.hex`；`st-flash` 经 ST-Link 写入并通过内部回读校验。**尚未接 LD2410C/JDY-29**，硬件联调与 PC13 点灯确认待做。
 - **PA4 门控未实测**：Phase 2 电路按 `docs/03` 高电平有效；启用门控后窗口重开给 8 s 宽限等待雷达启动。默认 `TX_RADAR_POWER_GATE=0`（Phase 1 雷达 5V 常接，窗口外仅停止读取/发送）。
 - **LD2410C 配置命令**未实现：不发送配置帧，仅解析默认普通模式上报。
 - **发送失败**：`HAL_UART_Transmit` 超时/失败时该帧丢弃（seq 已消耗），下一周期继续；未做 JDY 断线检测/重连（接收端用 2 s 无帧判失联）。

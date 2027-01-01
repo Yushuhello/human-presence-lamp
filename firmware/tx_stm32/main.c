@@ -260,12 +260,9 @@ static void MX_RTC_Init(void)
     RTC_DateTypeDef sDate = {0};
 
     hrtc.Instance = RTC;
-    hrtc.Init.HourFormat = RTC_HOURFORMAT_24;
-    hrtc.Init.AsynchPrediv = 127u;  /* LSE 32768 Hz / (127+1) = 256 Hz */
-    hrtc.Init.SynchPrediv = 255u;   /* 256 Hz / (255+1) = 1 Hz */
-    hrtc.Init.OutPut = RTC_OUTPUT_DISABLE;
-    hrtc.Init.OutPutPolarity = RTC_OUTPUT_POLARITY_HIGH;
-    hrtc.Init.OutPutType = RTC_OUTPUT_TYPE_OPEN_DRAIN;
+    /* STM32F1 RTC 仅有单个 20 位预分频器：LSE 32768 Hz / (32767+1) = 1 Hz */
+    hrtc.Init.AsynchPrediv = 32767u;
+    hrtc.Init.OutPut = RTC_OUTPUTSOURCE_NONE;
     if (HAL_RTC_Init(&hrtc) != HAL_OK) {
         Error_Handler();
     }
@@ -298,12 +295,12 @@ static void SystemClock_Config(void)
     RCC_PeriphCLKInitTypeDef periph = {0};
 
     __HAL_RCC_PWR_CLK_ENABLE();
-    __HAL_PWR_VOLTAGESCALING_CONFIG(PWR_REGULATOR_VOLTAGE_SCALE1);
+    /* STM32F1 无电压调节档位配置，无需 __HAL_PWR_VOLTAGESCALING_CONFIG */
 
     osc.OscillatorType = RCC_OSCILLATORTYPE_HSE | RCC_OSCILLATORTYPE_LSE;
     osc.HSEState = RCC_HSE_ON;
     osc.LSEState = RCC_LSE_ON;
-    osc.HSEPredivValue = RCC_HSE_PREDIV_DIV1;
+    /* 注意：HSEPredivValue 仅 STM32F105/107 互联型有，F103 不可设置该字段 */
     osc.PLL.PLLState = RCC_PLL_ON;
     osc.PLL.PLLSource = RCC_PLLSOURCE_HSE;
     osc.PLL.PLLMUL = RCC_PLL_MUL9;

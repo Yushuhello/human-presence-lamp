@@ -1,12 +1,12 @@
 # firmware 目录说明
 
-当前 M2 模块单测已完成 100%；**M3 发射端固件与 M4 接收端固件代码已编写并完成离线验证，等待硬件上板/真机验证**。接收端为 **ESP32-S3 核心板 HW-678A/HW-678B**（BLE Central/GATT Client + 直驱 LED）；无线模块实测为 **JDY-29（BLE 5.2 纯 BLE 透传，固件 JDY-29-V1.3, OTA=0169）**，卖家标称的 JDY-31B 双模与实物不符。
+当前 M2 模块单测已完成 100%；**M3 发射端固件已完整构建并通过 ST-Link 烧录成功（待接 LD2410C/JDY-29 联调）；M4 接收端固件编译通过、待烧录 COM6 真机验证**。接收端为 **ESP32-S3 核心板 HW-678A/HW-678B**（BLE Central/GATT Client + 直驱 LED）；无线模块实测为 **JDY-29（BLE 5.2 纯 BLE 透传，固件 JDY-29-V1.3, OTA=0169）**，卖家标称的 JDY-31B 双模与实物不符。
 
 ## 已有代码
 
 | 路径 | 说明 | 状态 |
 |---|---|---|
-| `tx_stm32/` | **M3 发射端固件（STM32F103C8T6）**：`ld2410_parse.c/h` 雷达 0x02 帧解析、`frame_encode.c/h` 11B 帧+CRC8、`tx_schedule.c/h` 19:00–22:00 窗口/5 Hz/状态变化补发/State=0 心跳/8 s 超时、`main.c` HAL 骨架；引脚 USART2 PA3←雷达TX/PA2→雷达RX、USART1 PA9→JDY RXD/PA10←JDY TXD、PC13 LED、PA4 门控（宏开关） | ✅ 离线验证：MSVC 主机测试 `312 checks, 0 failures`；`arm-none-eabi-gcc 14.2.1`（cortex-m3 -Wall -Wextra -Werror）核心模块+main.c(hal_stub) 编译检查通过；**STM32 未接线、未烧录真机** |
+| `tx_stm32/` | **M3 发射端固件（STM32F103C8T6）**：`ld2410_parse.c/h` 雷达 0x02 帧解析、`frame_encode.c/h` 11B 帧+CRC8、`tx_schedule.c/h` 19:00–22:00 窗口/5 Hz/状态变化补发/State=0 心跳/8 s 超时、`main.c` HAL 骨架；引脚 USART2 PA3←雷达TX/PA2→雷达RX、USART1 PA9→JDY RXD/PA10←JDY TXD、PC13 LED、PA4 门控（宏开关） | ✅ 离线验证：MSVC 主机测试 `312 checks, 0 failures`；`arm-none-eabi-gcc 14.2.1`（cortex-m3 -Wall -Wextra -Werror）核心模块+main.c(hal_stub) 编译检查通过；**STM32 未接线、未烧录真机**；✅ 已用 arm-none-eabi-gcc + STM32CubeF1 完整构建（Flash 8244 B/12.58%，RAM 2008 B/9.80%）并经 ST-Link 烧录校验（2027-01-01 09:53），待接雷达/JDY 联调 |
 | `rx_esp32s3/rx_receiver/` | **M4 正式接收端固件**：`rx_receiver.ino` + `rx_protocol.h` + README；BLE Central 连 JDY-29（按地址/名称，服务 FFE0/特征 FFE1 Notify）；A5 5A 11B 帧同步/CRC8/Type/State 校验；GPIO4 LED（State≠0 亮+保持 5 s；2 s 无合法帧失联 2 Hz 闪）；断线重连 | ✅ 离线验证：`arduino-cli compile` **err 0 / warnings 0**（Flash 633788 B 48%，RAM 28832 B 8%）；Python 仿真 200 组随机字节流与协议解析一致；审查后修复 2 项 P1（LED `holding` 标志、RTC/BKP 时序）；重新编译 err 0/warnings 0；**未烧录 COM6 真机验证** |
 | `rx_esp32s3/ble_scan/ble_scan.ino` | BLE 主动扫描：打印地址/名称/RSSI/广播类型/原始载荷/厂商数据/服务 UUID/服务数据 | ✅ 已烧录验证（COM6，约 12 s）：扫到 `JDY-29`（ADDR `29:01:01:00:03:2f`，RSSI -59 dBm），广播含 Flags 0x06 + Service UUID FFE0 + MFG 0x0190 数据 `88 A0 29 01 01 00 03 2F` + Local Name `JDY-29`，**无自定义应用数据**；日志 `docs/logs/ble_scan_20261231.txt` |
 | `rx_esp32s3/ble_gatt_test/ble_gatt_test.ino` | BLE Central / GATT 测试：AT ping（UART1 9600）→ 扫描并连接 `JDY-29` → 枚举服务/特征 → 订阅 FFE1 Notify → 验证 UART1(GPIO17/18) ↔ BLE Notify/Write 透传 11 字节帧 | ✅ 已烧录验证（COM6）：连接 `29:01:01:00:03:2f`（RSSI -39 dBm），枚举 4 服务：`1800` GAP、**`FFE0`（FFE1 handle 0x000C + FFE2 handle 0x000F，均 read=0 write=1 writeNR=1 notify=1）**、`f000ffc0-...`（疑似 OTA）、`f0290001-...`；UART1→Notify 4 条逐字节一致（3×11B + 22B ASCII），GATT Write FFE1（withResponse=1）→OK→UART1 收到一致 11B，notify_total=5；日志 `docs/logs/ble_gatt_test_20261231.txt` |
@@ -34,7 +34,7 @@
 - ✅ **ESP32-S3 雷达原始串口桥 `radar_bridge.ino` 已编译并烧录验证**（COM6，UART1 256000 ↔ COM6 256000，纯二进制透传）：供 `host/radar_scope` RadarScope 上位机直连；先拔掉 JDY 信号线，测完后可烧回 `ble_gatt_test.ino` 或 `jdy_bridge.ino`。
 - ✅ **ESP32-S3 BLE Central GATT 测试通过**：`ble_gatt_test.ino`（COM6）连接 `JDY-29`（ADDR `29:01:01:00:03:2f`，RSSI -39 dBm），枚举 4 个服务（`1800` GAP、`FFE0`：FFE1 handle 0x000C + FFE2 handle 0x000F 均 read=0/write=1/writeNR=1/notify=1、`f000ffc0-...` 疑似 OTA、`f0290001-...`）；订阅 FFE1 Notify 后 UART1(GPIO17) 发 4 条数据（3×11B + 22B ASCII）→ Notify 逐字节一致；GATT Write FFE1（withResponse=1）11B → OK → UART1(GPIO18) 收到完全一致 11B；notify_total=5，连接稳定；日志 `docs/logs/ble_gatt_test_20261231.txt`。
 - ✅ **LD2410C 读帧单测通过**：`ld2410_test.ino`（COM6，ESP32-S3 UART1 256000 8N1，GPIO18←雷达 TX、GPIO17→雷达 RX，VCC=5V），10 Hz 连续上报 23B 帧；9 s `frames=117 valid=117 badTail=0`，12 s 抓包 122 帧有效（BOTH 103 / STATIC 19）；修正 `docs/04` 帧字段偏移（探测距离 9–10、0x55 偏移 11、0x00 偏移 12）；日志 `docs/logs/ld2410_test_20261231.txt`。
-- ✅ **M3 发射端固件已离线完成**：`tx_stm32/`（见上）；下一步需用户确认 STM32 最小系统板烧录方式（SWD/ST-Link 或串口 ISP）并接线后烧录点灯验证。
+- ✅ **M3 发射端固件已构建并烧录（ST-Link SWD，2027-01-01 09:53）**：`tx_stm32/`（见上，`build.sh` / `linker/` / `flash_stlink.sh`）；`st-flash` 写入并校验通过（ST-Link V2，chip_id 0x410）；下一步接 LD2410C/JDY-29 联调并确认 PC13 点灯。
 - ✅ **M4 接收端固件已离线完成**：`rx_esp32s3/rx_receiver/`（见上）；下一步在 COM6 烧录真机验证（先断开/确保 JDY 信号线不干扰；外接 LED=GPIO4）；替换当前 `radar_bridge` 前注意 RadarScope 真机测试需重新烧回。
 - ⬜ 之后进入 M5 联调（距离/延迟/误触发/功耗）与 M6 验收归档；Q-02/Q-03 仍待确认。
 
@@ -59,4 +59,4 @@ firmware/
 python ../tools/protocol.py   # 应输出 all self-tests passed
 ```
 
-STM32 开发工具建议：Keil MDK（STM32F1 设备包）或 STM32CubeIDE；ESP32-S3 使用 Arduino-ESP32 core 4.0.0（`arduino-cli` 或 Arduino IDE）。
+STM32 工具链：arm-none-eabi-gcc 14.2.1 + STM32CubeF1 HAL/CMSIS（构建脚本 `firmware/tx_stm32/build.sh`），烧录 ST-Link SWD（stlink v1.9.0 `st-flash`，见 `firmware/tx_stm32/README.md`）；ESP32-S3 使用 Arduino-ESP32 core 4.0.0（`arduino-cli` 或 Arduino IDE）。
