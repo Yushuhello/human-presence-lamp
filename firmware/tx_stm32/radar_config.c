@@ -2,11 +2,13 @@
 
 #include <string.h>
 
+/* 2027-01-01 静置环境底噪标定结果（LD2410C V2.68，30 s 工程模式采集，阈值=底噪 max+8 clamp 5..95）
+ * 日志: docs/logs/ld2410_calibrate_20270101.txt */
 const uint8_t radar_motion_sens[RADAR_GATE_COUNT] = {
-    30u, 30u, 25u, 20u, 12u, 10u, 10u, 10u, 10u
+    29u, 21u, 18u, 17u, 13u, 14u, 12u, 13u, 16u
 };
 const uint8_t radar_static_sens[RADAR_GATE_COUNT] = {
-    30u, 30u, 25u, 25u, 25u, 20u, 20u, 12u, 12u
+    8u, 8u, 18u, 16u, 13u, 11u, 14u, 12u, 11u
 };
 
 static const uint8_t RADAR_CMD_HEADER[4] = {0xFDu, 0xFCu, 0xFBu, 0xFAu};

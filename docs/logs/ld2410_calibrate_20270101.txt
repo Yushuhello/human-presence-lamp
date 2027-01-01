@@ -1,0 +1,99 @@
+# LD2410C 底噪标定日志 · 2027-01-01 19:54–19:55
+# ESP32-S3 直接连接雷达 UART（雷达 TX→GPIO18、雷达 RX→GPIO17、VCC=5V、GND 共地）
+# 环境：完全静置、无运动物体；串口 COM6 115200
+# 结果：自动底噪检测 0x000B 启动成功但状态查询返回 0（未运行/不支持），
+#       回退工程模式手动标定 30 s；工程帧 301 帧，state!=0 帧 0（0.0%）；
+#       写入 0x0064 9 门灵敏度成功并读回校验；掉电保存。
+
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x1 (POWERON),boot:0x8 (SPI_FAST_FLASH_BOOT)
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x1050
+load:0x403c8700,len:0xcf0
+load:0x403cb700,len:0x30e4
+entry 0x403c889c
+==============================================================
+LD2410C 底噪标定工具 (ESP32-S3 direct UART)
+接线: 雷达TX->GPIO18, 雷达RX->GPIO17, VCC=5V, GND=GND, OUT悬空
+请保证雷达处于完全静置、无运动物体的环境中（无人、无风扇、无窗帘晃动）
+标定参数: CAL_SECONDS=30 s, CAL_MARGIN=+8（阈值=底噪最大能量+8，clamp 5..95）
+==============================================================
+[INIT] 3s 内收到雷达字节: 759
+CMD enter-config(0x00FF): ACK OK
+CMD get-version (0x00A0): ACK OK
+[VER] firmware type=0x0100 version=V2.68 bugfix=0x25070917
+  resp(12): A0 01 00 00 00 01 44 02 17 09 07 25
+CMD exit-config (0x00FE): ACK OK
+CMD enter-config(0x00FF): ACK OK
+CMD noise-start (0x000B): ACK OK
+CMD exit-config (0x00FE): ACK OK
+[AUTO] 自动底噪检测已启动：等待 10s 后开始，持续 30 s；请保持环境完全静止
+[AUTO] 等待中 5/45 s
+[AUTO] 等待中 10/45 s
+[AUTO] 等待中 15/45 s
+[AUTO] 等待中 20/45 s
+[AUTO] 等待中 25/45 s
+[AUTO] 等待中 30/45 s
+[AUTO] 等待中 35/45 s
+[AUTO] 等待中 40/45 s
+CMD enter-config(0x00FF): ACK OK
+CMD noise-status(0x001B): ACK OK
+CMD exit-config (0x00FE): ACK OK
+[AUTO] 状态查询 attempt=1: ACK status=0 (0=未运行,1=进行中,2=完成)
+[AUTO] 自动底噪检测未成功完成 → 转手动工程模式标定
+[INFO] 开始手动工程模式底噪标定...
+CMD enter-config(0x00FF): ACK OK
+CMD eng-mode-on (0x0062): ACK OK
+CMD exit-config (0x00FE): ACK OK
+[MANUAL] 工程模式已开启，采集 30 s 各距离门能量；请保持环境完全静止
+[MANUAL] 5/30 s engFrames=51 state!=0=0 lastState=0 maxMov=18 maxStatic=0
+[MANUAL] 10/30 s engFrames=101 state!=0=0 lastState=0 maxMov=18 maxStatic=0
+[MANUAL] 15/30 s engFrames=151 state!=0=0 lastState=0 maxMov=21 maxStatic=0
+[MANUAL] 20/30 s engFrames=201 state!=0=0 lastState=0 maxMov=21 maxStatic=0
+[MANUAL] 25/30 s engFrames=251 state!=0=0 lastState=0 maxMov=21 maxStatic=0
+[MANUAL] 采集结束: engFrames=301 state!=0 frames=0 (0.0%)
+[MANUAL] gate  motion: max / p95 / mean  -> sens | static: max / p95 / mean -> sens
+  0     21 /  15 /  11 ->  29   |     0 /   0 /   0 ->   8
+  1     13 /   9 /   6 ->  21   |     0 /   0 /   0 ->   8
+  2     10 /   7 /   5 ->  18   |    10 /  10 /   4 ->  18
+  3      9 /   8 /   5 ->  17   |     8 /   7 /   3 ->  16
+  4      5 /   4 /   3 ->  13   |     5 /   5 /   2 ->  13
+  5      6 /   6 /   5 ->  14   |     3 /   3 /   2 ->  11
+  6      4 /   3 /   2 ->  12   |     6 /   6 /   3 ->  14
+  7      5 /   4 /   3 ->  13   |     4 /   4 /   2 ->  12
+  8      8 /   7 /   6 ->  16   |     3 /   3 /   2 ->  11
+CMD enter-config(0x00FF): ACK OK
+CMD set-gate0   (0x0064): ACK OK
+CMD set-gate1   (0x0064): ACK OK
+CMD set-gate2   (0x0064): ACK OK
+CMD set-gate3   (0x0064): ACK OK
+CMD set-gate4   (0x0064): ACK OK
+CMD set-gate5   (0x0064): ACK OK
+CMD set-gate6   (0x0064): ACK OK
+CMD set-gate7   (0x0064): ACK OK
+CMD set-gate8   (0x0064): ACK OK
+CMD eng-mode-off(0x0063): ACK OK
+CMD exit-config (0x00FE): ACK OK
+CMD enter-config(0x00FF): ACK OK
+CMD read-params (0x0061): ACK OK
+CMD exit-config (0x00FE): ACK OK
+[SENS] maxMoveGate=8 maxStillGate=8 noOneDuration=1s
+  gate 0: motion= 29 static=  8
+  gate 1: motion= 21 static=  8
+  gate 2: motion= 18 static= 18
+  gate 3: motion= 17 static= 16
+  gate 4: motion= 13 static= 13
+  gate 5: motion= 14 static= 11
+  gate 6: motion= 12 static= 14
+  gate 7: motion= 13 static= 12
+  gate 8: motion= 16 static= 11
+[OK] 底噪标定完成并写入雷达（配置掉电保存）
+==== CALIBRATION RESULT ====
+motion_sens[9] = {29, 21, 18, 17, 13, 14, 12, 13, 16};
+static_sens[9] = {8, 8, 18, 16, 13, 11, 14, 12, 11};
+（把上面两行同步到 firmware/tx_stm32/radar_config.c 的 radar_motion_sens / radar_static_sens）
+[NEXT] 把上面两组数组同步到 STM32 radar_config.c 后再烧录 STM32，避免 STM32 上电用旧灵敏度覆盖标定结果
+[MONITOR] 进入普通模式帧监测（每秒汇总一次；state: 0=无人,1=运动,2=静止,3=运动+静止）
+[MONITOR] frames/s~1 state=0 motion=289cm/0 static=289cm/3 detect=278cm
