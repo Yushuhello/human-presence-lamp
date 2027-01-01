@@ -51,7 +51,7 @@
 
 ## 当前状态
 
-- **阶段**：M0/M1/M2 已完成；**M3 发射端固件已完整构建并用 ST-Link 烧录成功**（arm-none-eabi-gcc + CubeF1 HAL；Flash 8244 B/12.58%，RAM 2008 B/9.80%）；SWD 实测 USART1 5 Hz 合法 11B 帧正常（心跳），USART2 雷达 0 字节待查出 5V/接线；**M4 接收端固件编译通过（err 0 / warnings 0），待烧录 COM6 真机验证**。
+- **阶段**：M0/M1/M2 已完成；**M3 发射端已真机全链路通过**（供电修复为 USB 5V 后：LD2410C→STM32 USART2→USART1 5 Hz 11B/CRC8→JDY-29→PC BLE FFE0/FFE1 Notify；5 s 流式重组 29 帧，seq 182..210 连续，CRC 失败 0，distance=127 cm、staticEnergy=4–5、flags=0x01）；M4 `rx_receiver` 离线编译通过，待 ESP32-S3（COM6）上板 + GPIO4 LED 实机联调；M5/M6 待开始。
   - ✅ ESP32-S3 工具链/烧录（COM6，CH343 USB-UART，UART0 输出构建 `esp32:esp32:esp32s3:USBMode=default,CDCOnBoot=default,UploadMode=default`）、`jdy_bridge`、`uart_diag` 回环、`jdy_probe` v3；
   - ✅ 供电修复：JDY 载板 **VCC 必须接 5V（3.6–6V），只给 3.3V 不启动**（IO 仍 3.3V、GND 共地），改接 5V 后 AT 恢复；
   - ✅ AT 配置读取（COM6，9600 8N1 + CRLF）：`AT+VERSION` → `+VER=JDY-29-V1.3,OTA=0169`；`AT+BAUD` → `+BAUD=4`；`AT+NAME` → `+NAME=JDY-29`；`AT+LADDR` → `+LADDR=29010100032F`；`AT+PIN` → `+PIN=123456`；`AT+ENLOG` → `+ENLOG=1`；`AT+STAT` → `+STAT=0`；裸 `AT`、小写 `at`、仅 CR/LF、无行尾、`AT+BLEEN1`/`AT+BLEEN1?` 均无回复；
@@ -63,7 +63,7 @@
   - ✅ **M3 STM32 发射端固件（已构建并 ST-Link 烧录）**：`firmware/tx_stm32/`（`ld2410_parse`/`frame_encode`/`tx_schedule` 纯 C + `main.c` HAL 骨架 + `host_tests/`）：LD2410C 0x02 解析、11B 帧/CRC8、5 Hz + 状态变化补发 + State=0 心跳、RTC 19:00–22:00 窗口、8 s 雷达超时故障、可选 PA4 门控；主机 MSVC 测试 **312 checks, 0 failures**；`arm-none-eabi-gcc 14.2.1 -mcpu=cortex-m3 -mthumb -Wall -Wextra -Werror` 对核心模块与 `main.c`（hal_stub）编译检查通过；**STM32 尚未接线、未烧录真机验证**；
   - ✅ **M4 ESP32-S3 接收端固件（离线）**：`firmware/rx_esp32s3/rx_receiver/`（`rx_receiver.ino` + `rx_protocol.h` + README）：BLE Central 连接 JDY-29（FFE0/FFE1 Notify）、A5 5A 11B 帧/CRC8/Type/State 校验与滑动重同步、GPIO4 LED（State≠0 亮 + 保持 5 s、2 s 失联 2 Hz 闪）、断线重连；`arduino-cli` 编译 **err 0 / warnings 0**（Flash 633788 B 48%，RAM 28832 B 8%）；Python 仿真 200 组随机字节流解析一致；子代理审查后修复 2 项 P1（`holding` 标志避免 `millis` 长时间运行后误亮；`HAL_RTC_MspInit` 先 `HAL_PWR_EnableBkUpAccess()` + BKP 时钟再开 RTC）；**未烧录 COM6 真机验证**；
 - **已完成**：需求梳理、系统方案、接线表、通信协议、PC 端协议参考实现（自测通过）、GitHub 公共仓库（<https://github.com/Yushuhello/human-presence-lamp>）、硬件采购、模块实测与身份更正、ESP32-S3 核心板资料确认（HW-678A/HW-678B）、系统流程图（`docs/diagrams/系统流程图.md`）、ESP32-S3 串口桥/探针/回环/扫描/GATT/雷达测试程序与实测日志（`docs/logs/`）、子代理代码审查与问题修复、**RadarScope 雷达上位机（串口直连/回放/演示、深/浅主题、录制回放）与雷达原始串口桥固件**。
-- **待完成**：M3 接 LD2410C/JDY-29 联调与 PC13 点灯确认（STM32 已用 ST-Link 烧录成功，2027-01-01 09:53）、M4 `rx_receiver` 烧录 COM6 替换 `radar_bridge` 联调（外接 LED GPIO4 实接）、M5 联调与测试、M6 验收归档。
+- **待完成**：M4 `rx_receiver` 烧录 COM6 替换 `radar_bridge` 联调、GPIO4 外接 LED 实接（State≠0 点亮、State=0 保持 5 s、失联 2 s 后 2 Hz 闪、断线重连）、人手在雷达前触发检测联调；确认 Q-02（每日 3h 定义/时段）与 Q-03（接收端供电）；M5 联调与测试；M6 验收归档。
 
 ## ⚠️ 待确认问题与关键约束
 

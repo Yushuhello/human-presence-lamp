@@ -1,0 +1,41 @@
+端到端联调日志（2027-01-01 11:22–11:23）
+=========================================
+硬件与接线（用户修复 5V 供电后）：
+- STM32 由 USB 5V 供电，板 5V 引脚同时给 LD2410C 与 JDY-29 载板 VCC 供电，共地
+- LD2410C TX→PA3（USART2 256000 8N1）；STM32 PA9→JDY RXD、PA10←JDY TXD（USART1 9600 8N1）
+- ESP32-S3 当前断电、无 COM 口（本次测试用 PC Windows 蓝牙作为 BLE Central）
+链路：LD2410C → USART2 → STM32F103C8T6 → USART1（5 Hz，11B 帧）→ JDY-29（BLE 5.2）
+      → GATT FFE0 / 特征 FFE1 Notify → PC（Windows 蓝牙 + Python bleak）
+
+1) 第一次抓包（11:22:11 开始；扫描 6 s，连接后订阅 4 s）
+- 扫描到 6 个 BLE 设备，其中包含 JDY-29（ADDR 29:01:01:00:03:2F）与 HLK-LD2410_0603
+- BleakClient 连接成功；订阅 0000ffe1-0000-1000-8000-00805f9b34fb Notify
+- 共收到 22 次通知：第 1 次 120 B、第 2 次 45 B（多帧粘连/跨通知拆分的流），随后 20 次各 11 B
+- 示例帧：A5 5A 01 23 00 7F 00 00 09 01 C0
+          A5 5A 01 24 00 7F 00 00 09 01 D3
+          ...
+          A5 5A 01 45 00 7F 00 00 07 01 3E
+- 字段含义（按 docs/04）：type=01, seq=0x23..0x45, state=0（无人）, distance=0x007F=127 cm,
+  movingEnergy=0, staticEnergy=7..9, flags=0x01（在窗口内）, CRC8 由协议校验
+- 结论：GATT Notify 可能把多帧合并或把单帧拆分，接收端必须按字节流缓存并用 A5 5A 帧头 +
+  固定 11 字节 + CRC8 重同步（不能假设“一次 Notify = 一帧”）。
+
+2) 第二次抓包（11:22:55 开始；扫描 4 s，连接后订阅 5 s，带重组/CRC 校验）
+- 扫描到 5 个设备，包含 JDY-29；连接成功
+- 26 次通知（44 B + 25×11 B = 319 B），按流重组得 29 帧，CRC 失败 0，剩余 0 字节
+- seq = 182..210 连续无丢包（共 29 帧；5 s 内约 5.8 Hz，含连接初缓冲区）
+- 全部帧：state=0（无人），distance=127 cm 恒定，movingEnergy=0，staticEnergy=4..5，
+  flags=0x01（窗口内）；示例 A5 5A 01 B6 00 7F 00 00 05 01 CF，
+  尾帧 A5 5A 01 D2 00 7F 00 00 04 01 4B
+- 另：接线后 JDY-29 正常广播并保持连接；PC 侧断开后再次连接成功（第二次连接）
+- 说明：50 s 前 SWD 调试时 USART2 的 parser.stats 全 0、距离/能量全 0，那是 5V 供电缺失；
+  现在 STM32 解析出 distance=127、staticEnergy=4..9 并随帧变化，证明 LD2410C 数据已进入
+  STM32 USART2，且主循环 5 Hz 把更新后的报告经 USART1 发送。
+
+结论：
+✅ 全链路通过：LD2410C → STM32（USART2 256000）→ STM32（USART1 9600，5 Hz 11B/CRC8）
+   → JDY-29 → BLE GATT FFE0/FFE1 Notify → PC bleak；29/29 帧 CRC 正确，seq 连续。
+⚠️ 当前雷达前无运动目标（state=0，仅静止能量 4–9、距离 127 cm 为边界/底噪读数）；
+   “检测到人 → state=1/2/3、距离/能量变化 → LED 点亮/保持”还需在雷达前挥手或走动实测。
+⏳ ESP32-S3 断电未接（无 COM 口），`firmware/rx_esp32s3/rx_receiver/rx_receiver.ino` 上板
+   （COM6）与 GPIO4 外接 LED 的亮/保持 5 s/失联 2 s 后 2 Hz 闪/断线重连尚未实机验证。

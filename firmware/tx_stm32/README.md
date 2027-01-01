@@ -59,9 +59,11 @@ RTC 每日窗口调度，经 USART1 把 11 字节应用层帧写入 JDY-29（BLE
 
 ## 上板实测状态（2027-01-01）
 
-- ✅ ST-Link 烧录成功、PC13 亮；SWD 断点验证 USART1 以 5 Hz 持续发送 11B 心跳帧（seq 递增，state=0，flags=0x01；首帧 `A5 5A 01 00 00 00 00 00 00 01 14` 与 CRC8 一致）。
-- ❌ USART2 雷达侧当前 0 字节：`parser.stats` 全 0、`g_rx_head=0`，`tx_scheduler_on_radar_frame`/`HAL_UART_RxCpltCallback` 断点未命中；STM32 USART2 寄存器配置正常。重点排查：**LD2410C 与 JDY-29 的 VCC–GND 是否有 5V**（ST-Link 3.3V 不提供 5V；ESP32 断电后若 5V 取自 ESP32 也无电）、共地与雷达 TX→PA3。
-- ⏳ BLE 空中 Notify 未验证（需 JDY-29 上电后由 PC/ESP32-S3/手机 Central 订阅 FFE0/FFE1）。详见 `docs/logs/stm32_swd_test_20270101.txt`。
+- ✅ ST-Link 烧录成功、PC13 亮；RTC 默认 19:00–22:00 窗口，2027-01-01 10:45 SWD 读取时窗口开放。
+- ✅ 供电约束：STM32 板子 5V 引脚没有升压/限流，只直连 USB 5V；ST-Link 3.3V 供电时 5V 引脚仅约 2.x V（倒灌虚电），雷达与 JDY-29 都不启动。必须给板子接 **USB 5V 或外部 5V**，5V 同时供 LD2410C 与 JDY-29 载板 VCC，并共地。
+- ✅ 雷达输入 + 全链路（2027-01-01 11:22）：SWD 曾验证 USART1 以 5 Hz 发送合法 11B 心跳帧；供电修复后 PC BLE（bleak）连接 JDY-29 的 FFE0/FFE1 Notify，5 s 收到 29 帧（seq 182..210 连续，CRC 失败 0），帧内 distance=127 cm、staticEnergy=4–5、state=0、flags=0x01 → LD2410C→USART2 解析→USART1→JDY-29→BLE Notify 全链路通过。注意一次 Notify 可能合并多帧或拆开单帧（首测见过 120 B/45 B），接收端必须按 `A5 5A` + 11 字节 + CRC8 流式重组。
+- ⚠️ 雷达前当时无运动目标（state=0，静止能量 4–9 为底噪/边界读数）；State≠0 的点亮联动需在 M4 实机 + 人晃动手时验证。
+- 日志：`docs/logs/stm32_swd_test_20270101.txt`、`docs/logs/ble_end_to_end_20270101.txt`。
 
 ## 主机测试
 
@@ -134,7 +136,7 @@ sh flash_stlink.sh         # st-flash --reset write build/tx_stm32.bin 0x0800000
 
 - **RTC 掉电保持**：STM32F103C8T6 Blue Pill 通常无 VBAT 电池；备份域掉电后 `MX_RTC_Init` 会把 RTC 复位为默认 `2026-01-01 19:00:00`（故意落在窗口起点便于台架立即发包）。实际按真实时间运行需给 VBAT 接纽扣电池/超级电容，或在调试器中设置当前时间；否则每次冷启动后窗口相对上电时间偏移。
 - **LSE 依赖**：假定 Blue Pill 焊有 32.768 kHz 晶振；若 LSE 起振失败 `Error_Handler()` 停住，需按实际板子改 LSI。
-- **完整构建/烧录已验证（2027-01-01）**：`build.sh` 用 arm-none-eabi-gcc 14.2.1 完整链接生成 `.elf/.bin/.hex`；`st-flash` 经 ST-Link 写入并通过内部回读校验。**尚未接 LD2410C/JDY-29**，硬件联调与 PC13 点灯确认待做。
+- **完整构建/烧录已验证（2027-01-01）**：`build.sh` 用 arm-none-eabi-gcc 14.2.1 完整链接生成 `.elf/.bin/.hex`；`st-flash` 经 ST-Link 写入并通过内部回读校验。已接 LD2410C/JDY-29 并完成全链路联调（2027-01-01 11:22，见上）。
 - **PA4 门控未实测**：Phase 2 电路按 `docs/03` 高电平有效；启用门控后窗口重开给 8 s 宽限等待雷达启动。默认 `TX_RADAR_POWER_GATE=0`（Phase 1 雷达 5V 常接，窗口外仅停止读取/发送）。
 - **LD2410C 配置命令**未实现：不发送配置帧，仅解析默认普通模式上报。
 - **发送失败**：`HAL_UART_Transmit` 超时/失败时该帧丢弃（seq 已消耗），下一周期继续；未做 JDY 断线检测/重连（接收端用 2 s 无帧判失联）。

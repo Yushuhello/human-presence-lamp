@@ -23,4 +23,6 @@
 
 - `radar_host_serial_20260101.txt`：**RadarScope 上位机真机联调（COM6，ESP32-S3 + radar_bridge.ino + LD2410C）**：SerialSource 直连 4.0 s 收到 26 帧（10.4 Hz，`bad_tail=0 junk_bytes=0`，状态静止 146 cm/能量 100/探测 127 cm，原始帧 23B）；录制 10 帧 CSV→`load_csv` 10 行→回放 0.7 s 收到 8 帧正常；真实窗口演示模式深色界面正常刷新（11.0 Hz、48 帧、坏帧 0）；截图 `docs/images/radarscope-demo.png`、`radarscope-dark.png`、`radarscope-light.png`。
 
+- `ble_end_to_end_20270101.txt`：**PC BLE 全链路联调日志（2027-01-01 11:22–11:23）**：供电修复为 USB 5V 后，Windows 蓝牙 bleak 扫描到 JDY-29（29:01:01:00:03:2F）与 HLK-LD2410_0603；连接 FFE0/FFE1 Notify 收到 11B 帧。首测 4 s 22 次通知（含 120 B/45 B 合并拆分，seq 0x23..0x45，state=0 dist=127 staE=7..9 flags=0x01）；复测 5 s 26 次通知共 319 B，流式重组 29 帧（seq 182..210 连续、CRC 失败 0）：state=0、distance=127 cm、movingEnergy=0、staticEnergy=4..5、flags=0x01（窗口内）。确认 LD2410C→STM32→JDY-29→BLE Notify→PC 全链路通过；ESP32-S3 断电无 COM 口，rx_receiver/LED 实机待测。
+
 > 备注：`docs/manuals/JDY-31-V1.3_SPP_Manual_*.pdf` 是经典 JDY-31 SPP 模块手册，仅存档参考，不适用于手上这块实测为 JDY-29 的 BLE 模块。
