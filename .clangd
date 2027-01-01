@@ -1,0 +1,18 @@
+# clangd configuration for STM32F103 firmware and host tests.
+# Mirrors firmware/tx_stm32/build.sh and firmware/tx_stm32/host_tests/run_tests.sh.
+CompileFlags:
+  Add:
+    - --target=arm-none-eabi
+    - -mcpu=cortex-m3
+    - -mthumb
+    - -DSTM32F103xB
+    - -DUSE_HAL_DRIVER
+    - -DTX_EXTERNAL_IRQ_HANDLERS=0
+    - -DTX_RADAR_POWER_GATE=0
+    - -IF:/人体感应小灯/firmware/tx_stm32
+    - -IF:/人体感应小灯/firmware/tx_stm32/host_tests
+    - -IC:/Users/123/.cache/stm32cube/STM32CubeF1/Drivers/STM32F1xx_HAL_Driver/Inc
+    - -IC:/Users/123/.cache/stm32cube/STM32CubeF1/Drivers/CMSIS/Device/ST/STM32F1xx/Include
+    - -IC:/Users/123/.cache/stm32cube/STM32CubeF1/Drivers/CMSIS/Include
+    - -IC:/Program Files (x86)/Arm GNU Toolchain arm-none-eabi/14.2 rel1/arm-none-eabi/include
+
