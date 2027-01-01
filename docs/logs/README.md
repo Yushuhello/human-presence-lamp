@@ -25,4 +25,6 @@
 
 - `ble_end_to_end_20270101.txt`：**PC BLE 全链路联调日志（2027-01-01 11:22–11:23）**：供电修复为 USB 5V 后，Windows 蓝牙 bleak 扫描到 JDY-29（29:01:01:00:03:2F）与 HLK-LD2410_0603；连接 FFE0/FFE1 Notify 收到 11B 帧。首测 4 s 22 次通知（含 120 B/45 B 合并拆分，seq 0x23..0x45，state=0 dist=127 staE=7..9 flags=0x01）；复测 5 s 26 次通知共 319 B，流式重组 29 帧（seq 182..210 连续、CRC 失败 0）：state=0、distance=127 cm、movingEnergy=0、staticEnergy=4..5、flags=0x01（窗口内）。确认 LD2410C→STM32→JDY-29→BLE Notify→PC 全链路通过；ESP32-S3 断电无 COM 口，rx_receiver/LED 实机待测。
 
+- `rx_receiver_onboard_20270101.txt`：**M4 rx_receiver 板载 WS2812 实机联调日志（2027-01-01 11:59，COM6）**：`RX_ONBOARD_RGB=1` 构建（Flash 633916 B/48%，RAM 28832 B/8%）上传成功；开机自检 200 ms；扫描 9 设备匹配 JDY-29（29:01:01:00:03:2f，RSSI -40 dBm）；连接 FFE0/FFE1 Notify 成功；雷达前有人活动，FRAME seq=139..172：state=2/3、dist 32–41 cm、movE 59–100、staE=100、flags=0x01；`STATUS up=13388ms connected=1 notify=33 frames=30 crcErr=0 badType=0 badState=0 junk=0 ringDrop=0 led=1 linkLost=0` → 板载 WS2812 点亮。烧录前关闭了占用 COM6 的 RadarScope；外接 GPIO4 LED、保持/失联闪烁/断线重连待测。
+
 > 备注：`docs/manuals/JDY-31-V1.3_SPP_Manual_*.pdf` 是经典 JDY-31 SPP 模块手册，仅存档参考，不适用于手上这块实测为 JDY-29 的 BLE 模块。

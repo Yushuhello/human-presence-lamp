@@ -1,0 +1,90 @@
+M4 rx_receiver 板载 WS2812 实机联调日志（2027-01-01 11:59）
+==========================================================
+构建：FQBN esp32:esp32:esp32s3:USBMode=default,CDCOnBoot=default,UploadMode=default
+     --build-path C:/Users/123/.cache/arduino_build/rx_receiver_rgb
+     --build-property compiler.cpp.extra_flags=-DRX_ONBOARD_RGB=1
+     结果：Flash 633916 B (48%)，RAM 28832 B (8%)，上传 COM6 成功并校验
+硬件：ESP32-S3 核心板 HW-678A/B 经 USB 扩展坞（CH343，COM6）；LED 使用板载 WS2812 RGB（GPIO48，
+     不用外接 LED）；JDY-29 由 STM32 侧 5V 供电，STM32 M3 发射端运行中（LD2410C 已接）。
+结果：
+- 开机自检：板载 WS2812 亮 200 ms 后灭
+- BLE 扫描 9 个设备，按地址匹配 JDY-29（29:01:01:00:03:2f，RSSI -40 dBm）
+- 连接 FFE0/FFE1（handle 0x000C）并订阅 Notify 成功
+- 雷达前有人体活动：FRAME seq=139..172 连续出现 state=2（静止）/state=3（运动+静止），
+  dist 32–41 cm（初始自检阶段曾报 dist=0/movE 68–100），movE 59–100，staE 100，flags=0x01
+- STATUS up=13388ms connected=1 notify=33 frames=30 crcErr=0 badType=0 badState=0 junk=0
+  ringDrop=0 led=1 linkLost=0 → LED 状态机判定点亮（板载 WS2812 应处于点亮状态）
+备注：
+- 为释放 COM6，烧录前关闭了正在运行的 RadarScope（python host/radar_scope/app.py）；
+- 本次只验证了板载 WS2812；外接 LED（GPIO4→220Ω→LED→GND）、State=0 保持 5 s 与失联 2 s
+  后 2 Hz 闪烁、断线重连的专项测试仍待做（逻辑已在固件中实现）。
+
+（以下为 COM6 完整串口输出）
+ESP-ROM:esp32s3-20210327
+
+Build:Mar 27 2021
+
+rst:0x1 (POWERON),boot:0x8 (SPI_FAST_FLASH_BOOT)
+
+SPIWP:0xee
+
+mode:DIO, clock div:1
+
+load:0x3fce2820,len:0x1050
+
+load:0x403c8700,len:0xcf0
+
+load:0x403cb700,len:0x30e4
+
+entry 0x403c889c
+
+�
+
+=== M4 rx_receiver: ESP32-S3 BLE Central -> JDY-29 GATT (FFE0/FFE1) ===
+
+LED=onboard WS2812 RGB GPIO48; HOLD=5000ms LINK_TIMEOUT=2000ms BLINK=2Hz on=250ms off=250ms
+Target: addr=29:01:01:00:03:2f name=JDY-29 service=FFE0 char=FFE1(handle 0x000C) Notify
+BLE init OK
+
+SCAN: searching 29:01:01:00:03:2f / JDY-29 ...
+SCAN: match by addr addr=29:01:01:00:03:2f name=JDY-29 rssi=-40
+SCAN: done devices=9 found=1
+CONNECT: addr=29:01:01:00:03:2f name=JDY-29 rssi=-40
+CONNECT: OK service=FFE0 char=FFE1 handle=0x000C notify=subscribed
+EVENT: connected; waiting Notify frames
+
+FRAME seq=139 state=3 dist=0cm movE=68 staE=100 flags=0x01
+FRAME seq=140 state=2 dist=0cm movE=0 staE=100 flags=0x01
+FRAME seq=141 state=2 dist=0cm movE=0 staE=100 flags=0x01
+FRAME seq=142 state=3 dist=0cm movE=59 staE=100 flags=0x01
+FRAME seq=143 state=2 dist=0cm movE=0 staE=100 flags=0x01
+FRAME seq=144 state=2 dist=0cm movE=0 staE=100 flags=0x01
+FRAME seq=145 state=2 dist=0cm movE=0 staE=100 flags=0x01
+FRAME seq=146 state=2 dist=0cm movE=0 staE=100 flags=0x01
+FRAME seq=147 state=2 dist=0cm movE=0 staE=100 flags=0x01
+FRAME seq=148 state=2 dist=0cm movE=0 staE=100 flags=0x01
+FRAME seq=149 state=2 dist=0cm movE=0 staE=100 flags=0x01
+FRAME seq=150 state=2 dist=0cm movE=0 staE=100 flags=0x01
+FRAME seq=151 state=2 dist=0cm movE=0 staE=100 flags=0x01
+FRAME seq=152 state=2 dist=0cm movE=0 staE=100 flags=0x01
+FRAME seq=153 state=3 dist=0cm movE=100 staE=100 flags=0x01
+FRAME seq=154 state=3 dist=0cm movE=100 staE=100 flags=0x01
+FRAME seq=155 state=3 dist=0cm movE=100 staE=100 flags=0x01
+FRAME seq=156 state=2 dist=0cm movE=0 staE=100 flags=0x01
+FRAME seq=157 state=2 dist=0cm movE=0 staE=100 flags=0x01
+FRAME seq=158 state=3 dist=0cm movE=75 staE=100 flags=0x01
+FRAME seq=159 state=3 dist=0cm movE=60 staE=100 flags=0x01
+FRAME seq=160 state=2 dist=0cm movE=0 staE=100 flags=0x01
+FRAME seq=161 state=3 dist=0cm movE=100 staE=100 flags=0x01
+FRAME seq=162 state=3 dist=0cm movE=100 staE=100 flags=0x01
+FRAME seq=163 state=3 dist=33cm movE=100 staE=100 flags=0x01
+FRAME seq=164 state=3 dist=34cm movE=100 staE=100 flags=0x01
+FRAME seq=165 state=3 dist=34cm movE=100 staE=100 flags=0x01
+FRAME seq=166 state=3 dist=33cm movE=100 staE=100 flags=0x01
+FRAME seq=167 state=3 dist=32cm movE=100 staE=100 flags=0x01
+FRAME seq=168 state=2 dist=34cm movE=0 staE=100 flags=0x01
+STATUS up=13388ms connected=1 notify=33 frames=30 crcErr=0 badType=0 badState=0 junk=0 ringDrop=0 led=1 linkLost=0
+FRAME seq=169 state=2 dist=35cm movE=0 staE=100 flags=0x01
+FRAME seq=170 state=3 dist=36cm movE=100 staE=100 flags=0x01
+FRAME seq=171 state=2 dist=40cm movE=0 staE=100 flags=0x01
+FRAME seq=172 state=3 dist=41cm movE=61 staE=100 flags=0x01

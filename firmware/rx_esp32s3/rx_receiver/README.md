@@ -23,7 +23,7 @@
 | ESP32-S3 供电/烧录 | **COM 口 Type-C（CH343 → COM6）** USB 5V | 不要用 USB-OTG 口烧录（旧 COM3 方案已作废） |
 | 外接 LED 正极（长脚） | **GPIO4 → 220Ω → LED 正极** | **高电平点亮**（源电流） |
 | 外接 LED 负极（短脚） | **GND** | — |
-| 板载 WS2812 RGB | GPIO48（板载） | 本固件未驱动，可作辅助验证 |
+| 板载 WS2812 RGB | GPIO48（板载） | 可选：编译加 `-DRX_ONBOARD_RGB=1` 时驱动（开机自检 200 ms + 状态灯，暖黄绿；2027-01-01 实机通过） |
 | 其他普通 GPIO | — | 避开 GPIO0/3/45/46（启动配置脚）和 GPIO19/20（USB D-/D+） |
 
 ```
@@ -75,7 +75,7 @@ COM Type-C (CH343) ──── PC USB（COM6, 115200 日志/烧录）
 环境：`arduino-cli`、ESP32 Arduino core **4.0.0**，配置 `D:/Apps/Arduino15/arduino-cli.yaml`。
 构建选项：FQBN `esp32:esp32:esp32s3:USBMode=default,CDCOnBoot=default,UploadMode=default`（UART0 输出，`Serial` 走 CH343 → COM6；**不要用 `USBMode=hwcdc`**）。临时目录设到 `C:/Users/123/.cache/arduino_tmp`，构建目录 `C:/Users/123/.cache/arduino_build/rx_receiver`。
 
-### 4.1 仅编译（本次已验证，未烧录）
+### 4.1 编译（默认外接 LED；板载 RGB 需加宏）
 
 ```powershell
 $env:TEMP = "C:/Users/123/.cache/arduino_tmp"
@@ -86,11 +86,20 @@ $env:TMP  = "C:/Users/123/.cache/arduino_tmp"
   --warnings all "F:/人体感应小灯/firmware/rx_esp32s3/rx_receiver"
 ```
 
-本次编译结果（err 0，warnings 0，`--warnings all`）：
-- **Flash：633752 B（48%）** / 上限 1310720 B
-- **RAM（全局变量）：28832 B（8%）** / 上限 327680 B（余 298848 B）
+板载 WS2812 测试构建（构建目录改为 `rx_receiver_rgb`）：
+```powershell
+& "C:/Users/123/.local/bin/arduino-cli.exe" --config-file "D:/Apps/Arduino15/arduino-cli.yaml" compile `
+  --fqbn "esp32:esp32:esp32s3:USBMode=default,CDCOnBoot=default,UploadMode=default" `
+  --build-path "C:/Users/123/.cache/arduino_build/rx_receiver_rgb" `
+  --build-property "compiler.cpp.extra_flags=-DRX_ONBOARD_RGB=1" --warnings all `
+  "F:/人体感应小灯/firmware/rx_esp32s3/rx_receiver"
+```
 
-### 4.2 烧录到 COM6（命令供使用，本次任务未执行烧录）
+本次编译结果（err 0，warnings 0，`--warnings all`）：
+- 默认外接 LED 构建：**Flash 633752 B（48%）**，**RAM 28832 B（8%）**
+- 板载 WS2812 构建：**Flash 633916 B（48%）**，**RAM 28832 B（8%）**；2027-01-01 已烧录 COM6 并实机联调通过（日志 `docs/logs/rx_receiver_onboard_20270101.txt`）
+
+### 4.2 烧录到 COM6（2027-01-01 已实测上传板载 RGB 构建成功）
 
 ```powershell
 $env:TEMP = "C:/Users/123/.cache/arduino_tmp"
@@ -106,7 +115,9 @@ $env:TMP  = "C:/Users/123/.cache/arduino_tmp"
 - 烧录/串口监视器二选一，先关闭占用 COM6 的串口监视器（115200 8N1）；线插板上 **COM** 口（CH343，VID:PID `1A86:55D3`），不是 USB-OTG 口。
 - 需要先编译（4.1）生成 `--build-path` 下二进制，再执行 4.2。
 - 若上传卡住/找不到 COM6：检查 CH343 驱动与端口号，按住 BOOT 再短按 RST 进下载模式；供电不足也会导致连接异常。
-- 外接 LED 按 §2.1 接好；调试时可同时观察 COM6 的 `CONNECT`/`FRAME`/`STATUS` 日志。
+- 外接 LED 按 §2.1 接好；板载 WS2812 测试时不接外接 LED，须用带 `-DRX_ONBOARD_RGB=1` 的构建结果上传（默认构建驱动外接 GPIO4）。
+- 调试时可同时观察 COM6 的 `CONNECT`/`FRAME`/`STATUS` 日志；若 COM6 被 RadarScope 等串口程序占用，先关闭它们再烧录。
+- 实机结果（2027-01-01 11:59 板载 WS2812）：连接 JDY-29（RSSI -40 dBm），30 帧，crcErr=0，state=2/3，`led=1`；`STATUS` 格式见 `docs/logs/rx_receiver_onboard_20270101.txt`。
 - 烧录本固件后 GPIO17/18 不再做 UART 桥；不要同时运行 `jdy_bridge.ino` / `radar_bridge.ino`。
 
 ## 5. 断线重连与 JDY-29 休眠限制
