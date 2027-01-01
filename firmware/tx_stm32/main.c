@@ -3,7 +3,8 @@
  * 功能：
  *  - USART2 (PA3 RX <- 雷达 TX, PA2 TX -> 雷达 RX) 256000 8N1 接收 LD2410C 普通模式 0x02 帧
  *  - USART1 (PA9 TX -> JDY RXD, PA10 RX <- JDY TXD) 9600 8N1 发送 11 字节应用层帧
- *  - RTC 每日 19:00–22:00 窗口（TX_WINDOW_* 宏可调），窗口内 5 Hz + 状态变化立即补发 +
+ *  - RTC 每日 19:00–22:00 窗口（TX_WINDOW_* 宏可调；测试期 TX_WINDOW_FULL_DAY=1 时 24 h 恒开），
+ *    窗口内 5 Hz + 状态变化立即补发 +
  *    State=0 心跳；雷达 8 s 无有效数据置 Flags bit1
  *  - PC13 板载 LED（低电平点亮）：窗口内亮，窗口外灭
  *  - Phase 2 可选：TX_RADAR_POWER_GATE=1 时 PA4 高电平给雷达 5V 高边开关上电

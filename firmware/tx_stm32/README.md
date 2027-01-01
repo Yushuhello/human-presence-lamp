@@ -31,6 +31,7 @@ RTC 每日窗口调度，经 USART1 把 11 字节应用层帧写入 JDY-29（BLE
   RTC 时钟源 LSE 32.768 kHz，异步预分频 127 / 同步预分频 255 → 1 Hz。若板子没有 LSE 晶振需改为 LSI 并调整预分频。
 - 默认窗口（`tx_schedule.h` 宏）：每天 `19:00`–`22:00`（`TX_WINDOW_START_HOUR/MINUTE`、`TX_WINDOW_END_HOUR/MINUTE`）；
   支持跨午夜窗口（start > end）。参数不重新编译也可通过 `-D` 覆盖。
+- **测试期 24 h 窗口**：`TX_WINDOW_FULL_DAY` 当前默认为 **1**（合法时间恒开，`Flags.bit0` 恒为 1，PC13 常亮），方便随时联调；定稿恢复 3 h 时改为 0 或编译加 `-DTX_WINDOW_FULL_DAY=0`。2027-01-01 12:08 已构建烧录并实测（主机测试 312 checks 0 failures；Flash 8228 B/12.55%，RAM 2008 B/9.80%；12:08 在旧窗口时段外仍收到 FRAME seq=77..90 flags=0x01）。
 
 ## 应用层帧与行为（已对照 `tools/protocol.py`）
 
@@ -61,6 +62,7 @@ RTC 每日窗口调度，经 USART1 把 11 字节应用层帧写入 JDY-29（BLE
 
 - ✅ ST-Link 烧录成功、PC13 亮；RTC 默认 19:00–22:00 窗口，2027-01-01 10:45 SWD 读取时窗口开放。
 - ✅ 供电约束：STM32 板子 5V 引脚没有升压/限流，只直连 USB 5V；ST-Link 3.3V 供电时 5V 引脚仅约 2.x V（倒灌虚电），雷达与 JDY-29 都不启动。必须给板子接 **USB 5V 或外部 5V**，5V 同时供 LD2410C 与 JDY-29 载板 VCC，并共地。
+- ✅ 24 h 测试窗口（2027-01-01 12:08）：`TX_WINDOW_FULL_DAY=1` 构建并 ST-Link 烧录校验通过；主机测试 312 checks 0 failures；ESP32-S3 COM6 日志持续收到 FRAME（seq 77..90，flags=0x01，state=3）。
 - ✅ 雷达输入 + 全链路（2027-01-01 11:22）：SWD 曾验证 USART1 以 5 Hz 发送合法 11B 心跳帧；供电修复后 PC BLE（bleak）连接 JDY-29 的 FFE0/FFE1 Notify，5 s 收到 29 帧（seq 182..210 连续，CRC 失败 0），帧内 distance=127 cm、staticEnergy=4–5、state=0、flags=0x01 → LD2410C→USART2 解析→USART1→JDY-29→BLE Notify 全链路通过。注意一次 Notify 可能合并多帧或拆开单帧（首测见过 120 B/45 B），接收端必须按 `A5 5A` + 11 字节 + CRC8 流式重组。
 - ⚠️ 雷达前当时无运动目标（state=0，静止能量 4–9 为底噪/边界读数）；State≠0 的点亮联动需在 M4 实机 + 人晃动手时验证。
 - 日志：`docs/logs/stm32_swd_test_20270101.txt`、`docs/logs/ble_end_to_end_20270101.txt`。

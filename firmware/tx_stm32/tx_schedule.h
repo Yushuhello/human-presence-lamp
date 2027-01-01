@@ -1,4 +1,5 @@
-/* 发射端窗口调度：RTC 每日 3h 窗口 + 窗口内 5 Hz 周期上报 +
+/* 发射端窗口调度：RTC 每日 19:00–22:00（默认；TX_WINDOW_FULL_DAY=1 时 24 h 测试窗口）
+ * + 窗口内 5 Hz 周期上报 +
  * 状态变化立即补发 + State=0 心跳 + 雷达 8s 无有效数据故障标志。
  *
  * 纯 C、无硬件依赖、时间由调用方传入（ms），便于主机测试与主循环复用。
@@ -10,6 +11,12 @@
 
 #include "frame_encode.h"
 #include "ld2410_parse.h"
+
+/* 测试期开关：TX_WINDOW_FULL_DAY=1 时窗口恒开（24 h，方便联调测试）；
+ * 定稿恢复每天 19:00–22:00（3 h）时改为 0（或编译加 -DTX_WINDOW_FULL_DAY=0）。 */
+#ifndef TX_WINDOW_FULL_DAY
+#define TX_WINDOW_FULL_DAY 1
+#endif
 
 /* 默认工作窗口：每天 19:00–22:00（连续 3 小时）。参数集中在此便于修改。 */
 #ifndef TX_WINDOW_START_HOUR

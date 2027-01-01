@@ -286,6 +286,17 @@ static void feed_ld(tx_scheduler_t *s, uint8_t state, uint16_t moving_cm, uint8_
 
 static void test_window(void)
 {
+#if defined(TX_WINDOW_FULL_DAY) && TX_WINDOW_FULL_DAY
+    /* 24 h 测试窗口：合法时间恒开，非法时间仍拒绝 */
+    CHECK(tx_window_is_open(0u, 0u) == 1);
+    CHECK(tx_window_is_open(12u, 34u) == 1);
+    CHECK(tx_window_is_open(18u, 59u) == 1);
+    CHECK(tx_window_is_open(19u, 0u) == 1);
+    CHECK(tx_window_is_open(22u, 0u) == 1);
+    CHECK(tx_window_is_open(23u, 59u) == 1);
+    CHECK(tx_window_is_open(24u, 0u) == 0);
+    CHECK(tx_window_is_open(19u, 60u) == 0);
+#else
     CHECK(tx_window_is_open(18u, 59u) == 0);
     CHECK(tx_window_is_open(19u, 0u) == 1);
     CHECK(tx_window_is_open(21u, 59u) == 1);
@@ -294,6 +305,7 @@ static void test_window(void)
     CHECK(tx_window_is_open(12u, 0u) == 0);
     CHECK(tx_window_is_open(24u, 0u) == 0);
     CHECK(tx_window_is_open(19u, 60u) == 0);
+#endif
 }
 
 static void test_scheduler_basic(void)

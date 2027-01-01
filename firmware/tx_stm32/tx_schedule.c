@@ -17,6 +17,9 @@ int tx_window_is_open(uint8_t hour, uint8_t minute)
     if (hour > 23u || minute > 59u) {
         return 0;
     }
+#if defined(TX_WINDOW_FULL_DAY) && TX_WINDOW_FULL_DAY
+    return 1; /* 24 h 测试窗口 */
+#else
     uint16_t now = (uint16_t)((uint16_t)hour * 60u + minute);
     uint16_t start = (uint16_t)((uint16_t)TX_WINDOW_START_HOUR * 60u + TX_WINDOW_START_MINUTE);
     uint16_t end = (uint16_t)((uint16_t)TX_WINDOW_END_HOUR * 60u + TX_WINDOW_END_MINUTE);
@@ -27,6 +30,7 @@ int tx_window_is_open(uint8_t hour, uint8_t minute)
         return now >= start && now < end;
     }
     return now >= start || now < end; /* 跨午夜窗口 */
+#endif
 }
 
 void tx_scheduler_on_radar_frame(tx_scheduler_t *s, const ld2410_frame_t *frame,
