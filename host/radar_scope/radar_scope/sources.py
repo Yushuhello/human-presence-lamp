@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import bisect
+import re
 import sys
 import threading
 import time
@@ -108,6 +109,126 @@ class Ld2410StreamParser:
         return samples
 
 
+# rx_receiver.ino 调试日志：FRAME seq=139 state=3 dist=32cm movE=59 staE=100 flags=0x01
+_RX_FRAME_RE = re.compile(
+    r"FRAME\s+seq=(\d+)\s+state=(\d+)\s+dist=(\d+)cm\s+movE=(\d+)\s+staE=(\d+)\s+flags=0x([0-9A-Fa-f]{2})"
+)
+_RX_FRAME_HINT = "FRAME"
+
+
+class ReceiverLogParser:
+    """增量解析 ESP32-S3 rx_receiver 调试日志（ASCII 文本行）。
+
+    rx_receiver 只打印综合探测距离 dist；无法区分运动/静止各自距离，
+    因此按状态把 dist 映射到 moving_cm / static_cm（state 含运动/静止时）。
+    """
+
+    def __init__(self) -> None:
+        self._buf = ""
+        self.stats = StreamStats()
+
+    def reset(self) -> None:
+        self._buf = ""
+        self.stats = StreamStats()
+
+    def feed(self, chunk: bytes) -> list[Sample]:
+        if not chunk:
+            return []
+        self.stats.bytes_in += len(chunk)
+        self._buf += chunk.decode("utf-8", errors="replace").replace("\r", "\n")
+        lines = self._buf.split("\n")
+        self._buf = lines.pop()
+        if len(self._buf) > 4096:  # 防止长时间无换行的垃圾数据无限累积
+            self.stats.junk_bytes += len(self._buf.encode("utf-8"))
+            self._buf = ""
+
+        samples: list[Sample] = []
+        now_ms = int(time.time() * 1000)
+        for raw_line in lines:
+            line = raw_line.strip()
+            if not line:
+                continue
+            match = _RX_FRAME_RE.search(line)
+            if match is None:
+                # 含 FRAME 但不合法 -> 坏帧行；启动信息/STATUS/CONNECT 等按普通日志计入 junk
+                if _RX_FRAME_HINT in line:
+                    self.stats.bad_tail += 1
+                else:
+                    self.stats.junk_bytes += len(raw_line.encode("utf-8")) + 1
+                continue
+            _seq, state, dist, mov_e, sta_e, _flags = match.groups()
+            state_i = int(state)
+            dist_i = int(dist)
+            mov_e_i = max(0, min(100, int(mov_e)))
+            sta_e_i = max(0, min(100, int(sta_e)))
+            if state_i not in (0, 1, 2, 3):
+                self.stats.bad_tail += 1
+                continue
+            sample = Sample(
+                timestamp_ms=now_ms,
+                state=state_i,
+                moving_cm=dist_i if state_i in (1, 3) else 0,
+                moving_energy=mov_e_i,
+                static_cm=dist_i if state_i in (2, 3) else 0,
+                static_energy=sta_e_i,
+                detect_cm=dist_i,
+                raw_hex="",
+            )
+            self.stats.frames += 1
+            samples.append(sample)
+        return samples
+
+
+class AutoSerialParser:
+    """串口字节流自动识别：LD2410C 二进制帧（256000）或 rx_receiver 文本日志（115200）。"""
+
+    def __init__(self) -> None:
+        self.mode: str | None = None
+        self._parser: Ld2410StreamParser | ReceiverLogParser | None = None
+        self._pending = b""
+        self._stats = StreamStats()
+
+    @property
+    def stats(self) -> StreamStats:
+        return self._parser.stats if self._parser is not None else self._stats
+
+    def reset(self) -> None:
+        self.mode = None
+        self._parser = None
+        self._pending = b""
+        self._stats = StreamStats()
+
+    @staticmethod
+    def _choose(chunk: bytes) -> tuple[str | None, Ld2410StreamParser | ReceiverLogParser | None]:
+        head = chunk[:128]
+        if not head:
+            return None, None
+        # LD2410C 帧头 F4 F3 F2 F1（或任何高位字节）→ 二进制帧；否则若基本可打印 → 文本日志
+        if b"\xf4\xf3\xf2\xf1" in head or any(b >= 0x80 for b in head):
+            return "binary", Ld2410StreamParser()
+        printable = sum(1 for b in head if b in (9, 10, 13) or 32 <= b < 127)
+        if printable >= max(1, int(len(head) * 0.8)):
+            return "receiver_log", ReceiverLogParser()
+        return None, None
+
+    def feed(self, chunk: bytes) -> list[Sample]:
+        if not chunk:
+            return []
+        if self.mode is None:
+            self._pending += chunk
+            mode, parser = self._choose(self._pending)
+            if mode is None:
+                if len(self._pending) < 512:
+                    return []
+                mode, parser = "binary", Ld2410StreamParser()
+            self.mode = mode
+            self._parser = parser
+            chunk = self._pending
+            self._pending = b""
+        assert self._parser is not None
+        return self._parser.feed(chunk)
+
+
 class BaseSource(QObject):
     """数据源统一接口。"""
 
@@ -159,7 +280,7 @@ class SerialSource(BaseSource):
         self._thread.start()
 
     def _run(self) -> None:
-        parser = Ld2410StreamParser()
+        parser = AutoSerialParser()
         try:
             ser = serial.Serial(self.port, self.baud, timeout=0.05)
         except Exception as exc:  # 端口不存在/被占用/参数错误
@@ -171,7 +292,7 @@ class SerialSource(BaseSource):
 
         with self._ser_lock:
             self._ser = ser
-        self.status_changed.emit("running", "串口已连接")
+        self.status_changed.emit("running", "串口已连接")  # 自动识别二进制帧/接收端日志
 
         opened = time.monotonic()
         discard_until = opened + max(0.0, float(self.discard_sec))

@@ -136,7 +136,7 @@ class PlaybackBar(PanelCard):
         self.baud_combo.addItems(list(BAUD_OPTIONS))
         self.baud_combo.setCurrentText(str(DEFAULT_BAUD))
         self.baud_combo.setFixedSize(104, 32)
-        _install_tooltip(self.baud_combo, "串口波特率（LD2410C 默认 256000）")
+        _install_tooltip(self.baud_combo, "串口波特率（radar_bridge/LD2410C 原始帧 256000；rx_receiver 日志 115200）")
 
         self.connect_btn = PrimaryPushButton("连接", self, FluentIcon.CONNECT)
         self.connect_btn.setFixedSize(98, 32)

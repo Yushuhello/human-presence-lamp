@@ -827,7 +827,7 @@ class MainWindow(QWidget):
                 if was_connecting:
                     InfoBar.success(
                         "串口已连接",
-                        f"{self._serial_port} @ {self._serial_baud} · 等待 LD2410C 数据帧",
+                        f"{self._serial_port} @ {self._serial_baud} · 等待 LD2410C 原始帧或 rx_receiver 日志（115200）",
                         duration=2200,
                         parent=self,
                     )
