@@ -15,8 +15,11 @@
  */
 #include "stm32f1xx_hal.h"
 
+#include <string.h>
+
 #include "frame_encode.h"
 #include "ld2410_parse.h"
+#include "radar_config.h"
 #include "tx_schedule.h"
 
 #ifndef TX_RADAR_POWER_GATE
@@ -52,6 +55,9 @@ UART_HandleTypeDef huart1;
 UART_HandleTypeDef huart2;
 RTC_HandleTypeDef hrtc;
 
+volatile uint32_t g_radar_cfg_acks;
+volatile uint32_t g_radar_cfg_failures;
+
 static volatile uint8_t g_rx_ring[RX_RING_SIZE];
 static volatile uint16_t g_rx_head;
 static volatile uint16_t g_rx_tail;
@@ -63,6 +69,9 @@ static void MX_GPIO_Init(void);
 static void MX_RTC_Init(void);
 static void MX_USART1_UART_Init(void);
 static void MX_USART2_UART_Init(void);
+static int radar_cfg_send_wait_ack(const uint8_t *frame, size_t len, uint16_t cmd,
+                                   uint32_t timeout_ms);
+static void radar_config_apply(void);
 
 int main(void)
 {
@@ -76,6 +85,10 @@ int main(void)
     MX_RTC_Init();
     MX_USART1_UART_Init();
     MX_USART2_UART_Init();
+
+    /* 上电配置 LD2410C：无人持续时间缩短、各距离门灵敏度提高（配置掉电保存）。
+     * 必须在开启 USART2 接收中断前进行；失败不影响后续按默认参数读帧。 */
+    radar_config_apply();
 
     ld2410_parser_init(&parser);
     tx_scheduler_init(&sched);
@@ -131,6 +144,81 @@ int main(void)
                 /* 发送超时/忙不阻塞主循环；下一周期仍会按调度重试（seq 已消耗）。 */
             }
         }
+    }
+}
+
+/* 发送一条 LD2410C 配置命令并等待成功 ACK（FD FC FB FA ... 04 03 02 01）。 */
+static int radar_cfg_send_wait_ack(const uint8_t *frame, size_t len, uint16_t cmd,
+                                   uint32_t timeout_ms)
+{
+    uint8_t ack[64];
+    size_t n = 0u;
+
+    if (frame == NULL || len == 0u) {
+        g_radar_cfg_failures++;
+        return 0;
+    }
+    if (HAL_UART_Transmit(&huart2, (uint8_t *)frame, (uint16_t)len, 100u) != HAL_OK) {
+        g_radar_cfg_failures++;
+        return 0;
+    }
+    uint32_t start = HAL_GetTick();
+    while ((HAL_GetTick() - start) < timeout_ms) {
+        uint8_t b;
+        if (HAL_UART_Receive(&huart2, &b, 1u, 5u) == HAL_OK) {
+            if (n < sizeof(ack)) {
+                ack[n++] = b;
+            } else {
+                memmove(ack, ack + 1u, sizeof(ack) - 1u);
+                ack[sizeof(ack) - 1u] = b;
+            }
+            if (radar_ack_find(ack, n, cmd)) {
+                g_radar_cfg_acks++;
+                return 1;
+            }
+        }
+    }
+    g_radar_cfg_failures++;
+    return 0;
+}
+
+static void radar_config_apply(void)
+{
+    uint8_t f[RADAR_CMD_FRAME_MAX];
+    size_t n;
+    int ok = 0;
+
+    HAL_Delay(600u); /* 雷达冷启动时间；若仅 STM32 复位则无害 */
+
+    for (uint8_t attempt = 0u; attempt < 8u && !ok; attempt++) {
+        n = radar_cmd_enter_config(f, sizeof(f));
+        ok = radar_cfg_send_wait_ack(f, n, RADAR_CMD_ENTER_CONFIG, 250u);
+        if (!ok) {
+            HAL_Delay(150u);
+        }
+    }
+    if (!ok) {
+        return; /* 雷达未响应配置：保持默认参数继续工作 */
+    }
+
+    n = radar_cmd_set_max_dist_duration(f, sizeof(f),
+                                        RADAR_MAX_MOVE_GATE, RADAR_MAX_STILL_GATE,
+                                        RADAR_NO_ONE_DURATION_SEC);
+    (void)radar_cfg_send_wait_ack(f, n, RADAR_CMD_SET_MAX_DIST_DURATION, 300u);
+
+    for (uint8_t gate = 0u; gate < RADAR_GATE_COUNT; gate++) {
+        n = radar_cmd_set_gate_sens(f, sizeof(f), gate,
+                                    radar_motion_sens[gate], radar_static_sens[gate]);
+        (void)radar_cfg_send_wait_ack(f, n, RADAR_CMD_SET_GATE_SENS, 200u);
+    }
+
+    n = radar_cmd_restart(f, sizeof(f));
+    if (radar_cfg_send_wait_ack(f, n, RADAR_CMD_RESTART, 400u)) {
+        HAL_Delay(1200u); /* 等待雷达重启并恢复普通模式上报 */
+    } else {
+        n = radar_cmd_exit_config(f, sizeof(f));
+        (void)HAL_UART_Transmit(&huart2, f, (uint16_t)n, 100u);
+        HAL_Delay(150u);
     }
 }
 

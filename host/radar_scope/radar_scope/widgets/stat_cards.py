@@ -550,9 +550,9 @@ class KpiRow(QWidget):
 # --------------------------------------------------------------------------- #
 
 class HealthCard(PanelCard):
-    """链路健康指标 + 模拟灯效（按 Sample 时间模拟 PIR 灯，5s 保持 / 2s 失联 2Hz 闪烁）。"""
+    """链路健康指标 + 模拟灯效（按 Sample 时间模拟 PIR 灯，1s 保持 / 2s 失联 2Hz 闪烁）。"""
 
-    LAMP_HOLD_MS = 5000
+    LAMP_HOLD_MS = 1000
     LINK_LOST_MS = 2000
     BLINK_HALF_MS = 250
 
@@ -623,7 +623,7 @@ class HealthCard(PanelCard):
         self.lamp_switch.setOnText("开")
         self.lamp_switch.setOffText("关")
         self.lamp_switch.setChecked(False)
-        self.lamp_switch.setToolTip("按 Sample 时间模拟：有人立即亮并保持 5s；2s 无有效帧失联 2Hz 闪烁")
+        self.lamp_switch.setToolTip("按 Sample 时间模拟：有人立即亮并保持 1s；2s 无有效帧失联 2Hz 闪烁")
         self.lamp_switch.installEventFilter(
             ToolTipFilter(self.lamp_switch, 350, ToolTipPosition.TOP)
         )

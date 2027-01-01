@@ -30,6 +30,7 @@ if [ "${TX_STAGED:-0}" != "1" ] && printf '%s' "$ROOT" | LC_ALL=C grep -q '[^ -~
   cp -f "$ROOT/main.c" "$ROOT/ld2410_parse.c" "$ROOT/ld2410_parse.h" \
         "$ROOT/frame_encode.c" "$ROOT/frame_encode.h" \
         "$ROOT/tx_schedule.c" "$ROOT/tx_schedule.h" \
+        "$ROOT/radar_config.c" "$ROOT/radar_config.h" \
         "$ROOT/stm32f1xx_hal_conf.h" "$ROOT/build.sh" "$STAGE/"
   cp -f "$ROOT/linker/STM32F103C8TX_FLASH.ld" "$STAGE/linker/"
   echo "staging sources -> $STAGE (non-ASCII project path)"
@@ -77,6 +78,7 @@ C_SRCS=(
   "$ROOT/ld2410_parse.c"
   "$ROOT/frame_encode.c"
   "$ROOT/tx_schedule.c"
+  "$ROOT/radar_config.c"
   "$DEV/Source/Templates/system_stm32f1xx.c"
   "$HAL/Src/stm32f1xx_hal.c"
   "$HAL/Src/stm32f1xx_hal_cortex.c"

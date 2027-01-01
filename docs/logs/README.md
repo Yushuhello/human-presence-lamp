@@ -28,3 +28,5 @@
 - `rx_receiver_onboard_20270101.txt`：**M4 rx_receiver 板载 WS2812 实机联调日志（2027-01-01 11:59，COM6）**：`RX_ONBOARD_RGB=1` 构建（Flash 633916 B/48%，RAM 28832 B/8%）上传成功；开机自检 200 ms；扫描 9 设备匹配 JDY-29（29:01:01:00:03:2f，RSSI -40 dBm）；连接 FFE0/FFE1 Notify 成功；雷达前有人活动，FRAME seq=139..172：state=2/3、dist 32–41 cm、movE 59–100、staE=100、flags=0x01；`STATUS up=13388ms connected=1 notify=33 frames=30 crcErr=0 badType=0 badState=0 junk=0 ringDrop=0 led=1 linkLost=0` → 板载 WS2812 点亮。烧录前关闭了占用 COM6 的 RadarScope；外接 GPIO4 LED、保持/失联闪烁/断线重连待测。
 
 > 备注：`docs/manuals/JDY-31-V1.3_SPP_Manual_*.pdf` 是经典 JDY-31 SPP 模块手册，仅存档参考，不适用于手上这块实测为 JDY-29 的 BLE 模块。
+
+| `rx_receiver_onboard_1000ms_20270101.txt` | `rx_receiver` 保持 1 s + 板载 WS2812 构建（COM6 115200）启动/扫描/连接日志与 27 帧（含扫描等待 9 s，约 3 Hz 含等待） | ✅ 2027-01-01 19:35 |

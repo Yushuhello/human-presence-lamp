@@ -1,0 +1,47 @@
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x1 (POWERON),boot:0x8 (SPI_FAST_FLASH_BOOT)
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x1050
+load:0x403c8700,len:0xcf0
+load:0x403cb700,len:0x30e4
+entry 0x403c889c
+�
+=== M4 rx_receiver: ESP32-S3 BLE Central -> JDY-29 GATT (FFE0/FFE1) ===
+LED=onboard WS2812 RGB GPIO48; HOLD=1000ms LINK_TIMEOUT=2000ms BLINK=2Hz on=250ms off=250ms
+Target: addr=29:01:01:00:03:2f name=JDY-29 service=FFE0 char=FFE1(handle 0x000C) Notify
+BLE init OK
+SCAN: searching 29:01:01:00:03:2f / JDY-29 ...
+SCAN: match by addr addr=29:01:01:00:03:2f name=JDY-29 rssi=-26
+SCAN: done devices=9 found=1
+CONNECT: addr=29:01:01:00:03:2f name=JDY-29 rssi=-26
+CONNECT: OK service=FFE0 char=FFE1 handle=0x000C notify=subscribed
+EVENT: connected; waiting Notify frames
+FRAME seq=125 state=3 dist=30cm movE=100 staE=100 flags=0x01
+FRAME seq=126 state=3 dist=0cm movE=100 staE=100 flags=0x01
+FRAME seq=127 state=3 dist=0cm movE=100 staE=100 flags=0x01
+FRAME seq=128 state=3 dist=0cm movE=100 staE=100 flags=0x01
+FRAME seq=129 state=3 dist=0cm movE=100 staE=100 flags=0x01
+FRAME seq=130 state=3 dist=0cm movE=100 staE=100 flags=0x01
+FRAME seq=131 state=3 dist=30cm movE=100 staE=100 flags=0x01
+FRAME seq=132 state=3 dist=31cm movE=100 staE=100 flags=0x01
+FRAME seq=133 state=3 dist=32cm movE=100 staE=100 flags=0x01
+FRAME seq=134 state=3 dist=34cm movE=100 staE=100 flags=0x01
+FRAME seq=135 state=3 dist=34cm movE=100 staE=100 flags=0x01
+FRAME seq=136 state=3 dist=31cm movE=100 staE=100 flags=0x01
+FRAME seq=137 state=3 dist=0cm movE=100 staE=100 flags=0x01
+FRAME seq=138 state=3 dist=30cm movE=100 staE=100 flags=0x01
+FRAME seq=139 state=3 dist=31cm movE=100 staE=100 flags=0x01
+FRAME seq=140 state=3 dist=0cm movE=100 staE=100 flags=0x01
+FRAME seq=141 state=3 dist=31cm movE=100 staE=100 flags=0x01
+FRAME seq=142 state=3 dist=31cm movE=100 staE=100 flags=0x01
+FRAME seq=143 state=3 dist=0cm movE=100 staE=100 flags=0x01
+FRAME seq=144 state=3 dist=0cm movE=100 staE=100 flags=0x01
+FRAME seq=145 state=3 dist=0cm movE=100 staE=100 flags=0x01
+FRAME seq=146 state=3 dist=0cm movE=100 staE=100 flags=0x01
+FRAME seq=147 state=3 dist=31cm movE=100 staE=100 flags=0x01
+FRAME seq=148 state=3 dist=33cm movE=100 staE=100 flags=0x01
+FRAME seq=149 state=3 dist=32cm movE=100 staE=100 flags=0x01
+FRAME seq=150 state=3 dist=30cm movE=100 staE=100 flags=0x01
+FRAME seq=151 state=3 dist=31cm movE=100 staE=100 flags=0x01

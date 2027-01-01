@@ -14,5 +14,5 @@ if errorlevel 1 (
     ) do if exist %%P call %%P >nul
 )
 cl /nologo /utf-8 /W4 /WX /std:c17 /I.. /I. /Fo:build\ /Fe:build\test_core.exe ^
-    test_core.c ..\ld2410_parse.c ..\frame_encode.c ..\tx_schedule.c || exit /b 1
+    test_core.c ..\ld2410_parse.c ..\frame_encode.c ..\tx_schedule.c ..\radar_config.c || exit /b 1
 build\test_core.exe

@@ -21,19 +21,16 @@
 | 器件引脚 | 接到 ESP32-S3 / 电源 | 说明 |
 |---|---|---|
 | ESP32-S3 供电/烧录 | **COM 口 Type-C（CH343 → COM6）** USB 5V | 不要用 USB-OTG 口烧录（旧 COM3 方案已作废） |
-| 外接 LED 正极（长脚） | **GPIO4 → 220Ω → LED 正极** | **高电平点亮**（源电流） |
-| 外接 LED 负极（短脚） | **GND** | — |
-| 板载 WS2812 RGB | GPIO48（板载） | 可选：编译加 `-DRX_ONBOARD_RGB=1` 时驱动（开机自检 200 ms + 状态灯，暖黄绿；2027-01-01 实机通过） |
+| 灯效 | **板载 WS2812 RGB（GPIO48，内置）** | 最终方案：无条件驱动（开机自检 200 ms + 状态灯，暖黄绿）；外接 LED（原 GPIO4）方案已取消 |
 | 其他普通 GPIO | — | 避开 GPIO0/3/45/46（启动配置脚）和 GPIO19/20（USB D-/D+） |
 
 ```
-ESP32-S3 HW-678A/B                    外接 LED
-GPIO4 ────── 220Ω ──────► LED 正极(长脚)
-GND  ─────────────────── LED 负极(短脚)
+ESP32-S3 HW-678A/B
+板载 WS2812 RGB = GPIO48（内置，无需外接）
 COM Type-C (CH343) ──── PC USB（COM6, 115200 日志/烧录）
 ```
 
-- 外接 LED 用 GPIO4（板上丝印标 **RTC**）；高电平点亮，GPIO 输出 3.3V，220Ω 限流。
+- 灯效使用板载 WS2812 RGB（GPIO48，内置，单线数据驱动，无需外接 LED/限流电阻）。
 
 ### 2.2 JDY-29（发射端 STM32 侧，接收端不接线）
 
@@ -49,16 +46,15 @@ COM Type-C (CH343) ──── PC USB（COM6, 115200 日志/烧录）
 
 ### 2.3 LP 引脚提醒
 
-- ESP32-S3 的 **GPIO4 属于 RTC / LP GPIO 域**（板载引脚图标注 `RTC`，即 `LP_GPIO4`）。本固件把它当**普通推挽输出**用（`pinMode(4, OUTPUT)` + `digitalWrite`）没有问题。
-- 不要把 GPIO4 同时复用为 LP UART / LP I2C / 触摸等低功耗外设引脚；若后续要做 deep sleep/LP 唤醒，注意**只有 LP GPIO（GPIO0–21 中的 RTC 引脚）可作为 RTC/EXT 唤醒源**，且 LP 域在低功耗模式下驱动能力/时钟受限，不能直接套用普通 GPIO 的行为。
-- 继续避开 GPIO0/3/45/46（strapping 启动脚）和 GPIO19/20（USB）。
+- 板载 WS2812 RGB 接 **GPIO48**（内置；外接 LED 方案已取消，无需外接引脚）。
+- 外接 LED 原方案（GPIO4，RTC/LP GPIO 域）已取消；若未来启用外接 LED，避开 GPIO0/3/45/46（strapping 启动脚）和 GPIO19/20（USB）。
 
 ## 3. LED 行为与协议校验
 
-| 条件 | LED（GPIO4，高电平亮） | `link_lost`/日志 |
+| 条件 | 板载 WS2812 RGB（GPIO48） | `link_lost`/日志 |
 |---|---|---|
-| 合法帧且 `State != 0` | **立即点亮**，刷新保持计时 `HOLD=5000 ms` | 链路正常 |
-| 合法帧且 `State == 0`，保持计时未到 | 保持点亮（State=0 不刷新保持计时） | 链路正常 |
+| 合法帧且 `State != 0` | **立即点亮**，刷新保持计时 `HOLD=1000 ms` | 链路正常 |
+| 合法帧且 `State == 0`，保持计时未到（默认 1 s） | 保持点亮（State=0 不刷新保持计时） | 链路正常 |
 | 合法帧且 `State == 0`，保持计时到期（`now >= hold_until`） | 熄灭 | 链路正常 |
 | 距最近合法帧 **≥ 2000 ms**（`LINK_TIMEOUT_MS=2000`） | 熄灭并按 **2 Hz 闪烁**：亮 250 ms / 灭 250 ms（周期 500 ms） | `linkLost=true` |
 | 恢复合法帧 | 立即退出闪烁，按上表重新计算 | `linkLost=false` |
@@ -75,7 +71,7 @@ COM Type-C (CH343) ──── PC USB（COM6, 115200 日志/烧录）
 环境：`arduino-cli`、ESP32 Arduino core **4.0.0**，配置 `D:/Apps/Arduino15/arduino-cli.yaml`。
 构建选项：FQBN `esp32:esp32:esp32s3:USBMode=default,CDCOnBoot=default,UploadMode=default`（UART0 输出，`Serial` 走 CH343 → COM6；**不要用 `USBMode=hwcdc`**）。临时目录设到 `C:/Users/123/.cache/arduino_tmp`，构建目录 `C:/Users/123/.cache/arduino_build/rx_receiver`。
 
-### 4.1 编译（默认外接 LED；板载 RGB 需加宏）
+### 4.1 编译（仅板载 WS2812 GPIO48；外接 LED 已取消）
 
 ```powershell
 $env:TEMP = "C:/Users/123/.cache/arduino_tmp"
@@ -86,18 +82,10 @@ $env:TMP  = "C:/Users/123/.cache/arduino_tmp"
   --warnings all "F:/人体感应小灯/firmware/rx_esp32s3/rx_receiver"
 ```
 
-板载 WS2812 测试构建（构建目录改为 `rx_receiver_rgb`）：
-```powershell
-& "C:/Users/123/.local/bin/arduino-cli.exe" --config-file "D:/Apps/Arduino15/arduino-cli.yaml" compile `
-  --fqbn "esp32:esp32:esp32s3:USBMode=default,CDCOnBoot=default,UploadMode=default" `
-  --build-path "C:/Users/123/.cache/arduino_build/rx_receiver_rgb" `
-  --build-property "compiler.cpp.extra_flags=-DRX_ONBOARD_RGB=1" --warnings all `
-  "F:/人体感应小灯/firmware/rx_esp32s3/rx_receiver"
-```
+此构建已固定驱动板载 WS2812，无需额外宏。
 
 本次编译结果（err 0，warnings 0，`--warnings all`）：
-- 默认外接 LED 构建：**Flash 633752 B（48%）**，**RAM 28832 B（8%）**
-- 板载 WS2812 构建：**Flash 633916 B（48%）**，**RAM 28832 B（8%）**；2027-01-01 已烧录 COM6 并实机联调通过（日志 `docs/logs/rx_receiver_onboard_20270101.txt`）
+- 当前构建：**Flash 633908 B（48%）**，**RAM 28832 B（8%）**；2027-01-01 19:35 已烧录 COM6，banner 确认 `HOLD=1000ms`（日志 `docs/logs/rx_receiver_onboard_1000ms_20270101.txt`）
 
 ### 4.2 烧录到 COM6（2027-01-01 已实测上传板载 RGB 构建成功）
 
@@ -115,7 +103,7 @@ $env:TMP  = "C:/Users/123/.cache/arduino_tmp"
 - 烧录/串口监视器二选一，先关闭占用 COM6 的串口监视器（115200 8N1）；线插板上 **COM** 口（CH343，VID:PID `1A86:55D3`），不是 USB-OTG 口。
 - 需要先编译（4.1）生成 `--build-path` 下二进制，再执行 4.2。
 - 若上传卡住/找不到 COM6：检查 CH343 驱动与端口号，按住 BOOT 再短按 RST 进下载模式；供电不足也会导致连接异常。
-- 外接 LED 按 §2.1 接好；板载 WS2812 测试时不接外接 LED，须用带 `-DRX_ONBOARD_RGB=1` 的构建结果上传（默认构建驱动外接 GPIO4）。
+- 灯效为板载 WS2812（GPIO48，内置），无需外接 LED。
 - 调试时可同时观察 COM6 的 `CONNECT`/`FRAME`/`STATUS` 日志；若 COM6 被 RadarScope 等串口程序占用，先关闭它们再烧录。
 - 实机结果（2027-01-01 11:59 板载 WS2812）：连接 JDY-29（RSSI -40 dBm），30 帧，crcErr=0，state=2/3，`led=1`；`STATUS` 格式见 `docs/logs/rx_receiver_onboard_20270101.txt`。
 - 烧录本固件后 GPIO17/18 不再做 UART 桥；不要同时运行 `jdy_bridge.ino` / `radar_bridge.ino`。
@@ -133,4 +121,4 @@ $env:TMP  = "C:/Users/123/.cache/arduino_tmp"
 `rx_protocol.h` 是纯 C 逻辑（无 Arduino 依赖），可移植到主机测试。本次环境无 gcc，使用 Python 按同等算法做了主机仿真：
 - CRC8 对照 `tools/protocol.py` 与 `ble_gatt_test.ino` 实测的 4 条 11 字节帧（`A5 5A 01 01 03 B9 00 40 3B 01 E2` 等）全部一致；
 - 200 组随机字节流（合法帧/坏 CRC/坏 Type/坏 State/垃圾字节/随机分片/半帧）解析结果与 `tools/protocol.py::parse_wire_frames` 完全一致；
-- 假帧头/坏帧后的滑动窗口重同步、LED 保持 5000 ms、State=0 不刷新保持、2000 ms 失联优先级、2 Hz（250/250 ms）闪烁、恢复退出、`millis()` 32 位环绕等场景全部通过。
+- 假帧头/坏帧后的滑动窗口重同步、LED 保持 1000 ms、State=0 不刷新保持、2000 ms 失联优先级、2 Hz（250/250 ms）闪烁、恢复退出、`millis()` 32 位环绕等场景全部通过。

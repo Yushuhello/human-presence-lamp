@@ -1,7 +1,7 @@
 {
   "id": "704e27d7-db44-4f75-9111-80ad3f964ddb",
   "title": "Human Presence Lamp · JDY-29 BLE GATT Architecture & TX/RX Flow",
-  "subtitle": "STM32F103C8T6 + LD2410C + JDY-29-V1.3 (BLE GATT server)  ->  ESP32-S3 HW-678A/B (GATT Central) + LED  |  11-byte custom frame at 5 Hz",
+  "subtitle": "STM32F103C8T6 + LD2410C + JDY-29-V1.3 (BLE GATT server)  ->  ESP32-S3 HW-678A/B (GATT Central) + LED  |  11-byte custom frame at 10 Hz",
   "tag": "human-presence-lamp",
   "theme": { "col_gap": 128 },
   "note": {
@@ -103,8 +103,8 @@
               "sub": "JDY-29 GATT server · ESP32-S3 Central/GATT client · FFE0/FFE1 (handle 0x000C) + FFE2 (0x000F): Notify + Write + WriteNoResp (verified)"
             },
             {
-              "label": "5 Hz TX cadence",
-              "sub": "Frame every 200ms; immediate resend on State change; State=0 heartbeat inside window"
+              "label": "10 Hz TX cadence",
+              "sub": "Frame every 100ms; immediate resend on State change; State=0 heartbeat inside window"
             },
             {
               "label": "Link mode: BLE GATT",
@@ -177,11 +177,11 @@
             },
             {
               "label": "Hold / Timeout",
-              "sub": "LED_HOLD_MS=5000 · LINK_TIMEOUT_MS=2000"
+              "sub": "LED_HOLD_MS=1000 · LINK_TIMEOUT_MS=2000"
             },
             {
               "label": "LED Driver",
-              "sub": "GPIO4 active-high -> 220ohm -> LED -> GND"
+              "sub": "Onboard WS2812 RGB on GPIO48 (external LED removed)"
             }
           ],
           "cols": 2,
@@ -192,12 +192,12 @@
             "title": "Progress (ESP32-S3)",
             "rows": [
               ["Port", "COM6 · CH343 USB-UART VID:PID 1A86:55D3 · 115200 (UART0 output build)"],
-              ["Board", "ESP32-S3 core board HW-678A/HW-678B (dual Type-C: COM=CH343, USB-OTG=native USB); external LED GPIO4, onboard WS2812 GPIO48"],
+              ["Board", "ESP32-S3 core board HW-678A/HW-678B (dual Type-C: COM=CH343, USB-OTG=native USB); onboard WS2812 RGB GPIO48 (final, external LED removed)"],
               ["Verified", "ble_scan.ino: JDY-29 at 29:01:01:00:03:2f, RSSI -59 dBm; ADV = Flags 0x06 + FFE0 + MFG 0x0190 + Local Name JDY-29, no custom app data"],
               ["Verified", "JDY-29-V1.3 AT at 5V: 9600 8N1 CRLF; AT+LADDR=29010100032F; AT+PIN=123456; AT+STAT=0"],
               ["Verified", "ble_gatt_test.ino: 4 services (1800 GAP, FFE0, f000ffc0-... likely OTA, f0290001-...); UART1->Notify 4 (3x11B+22B) byte-exact; GATT Write FFE1 -> UART1 RX exact 11B; notify_total=5"],
               ["Verified", "ld2410_test.ino (ESP32-S3 UART1 256000 8N1): LD2410C 10 Hz, 23B frames; 9 s frames=117 valid=117 badTail=0; example state=3(BOTH) motion=59cm/100 static=46cm/100 detect=42cm"],
-              ["Pending", "M3 STM32 TX firmware next; M4 formal RX firmware (CRC/hold 5s/timeout 2s/2Hz blink/reconnect) not started"],
+              ["Verified", "TX 10 Hz (100 ms); LD2410C configured 0.75-6m / 1s no-one delay / sensitivity ~70%; RX flashed COM6 with HOLD=1000ms; onboard WS2812 GPIO48"],
               ["Note", "JDY-29 may stop advertising and ignore AT after long idle; power-cycle restores (suspect sleep/wiring)"]
             ]
           }
@@ -221,7 +221,7 @@
           "card": {
             "title": "Receiver behaviour rules",
             "rows": [
-              ["Valid frame, State != 0", "Turn LED on immediately; refresh 5s hold timer"],
+              ["Valid frame, State != 0", "Turn LED on immediately; refresh 1s hold timer"],
               ["State = 0, hold not expired", "Keep LED on"],
               ["State = 0, hold expired", "Turn LED off"],
               ["No valid frame for 2s", "LED off; link-lost indicator blinks 2 Hz"],
@@ -231,7 +231,7 @@
         },
         {
           "tiles": [
-            { "label": "LED_HOLD_MS", "sub": "5000 ms" },
+            { "label": "LED_HOLD_MS", "sub": "1000 ms" },
             { "label": "LINK_TIMEOUT_MS", "sub": "2000 ms" },
             { "label": "Valid frame", "sub": "State / distance / energy" },
             { "label": "Heartbeat frame", "sub": "State=0 sent inside window" }
@@ -240,15 +240,15 @@
           "label": "Key parameters"
         }
       ],
-      "footer": "GPIO4 active-high (Q-06 resolved)\nBehaviour: docs/04 §3 | RX firmware M4 not started",
+      "footer": "Onboard WS2812 RGB GPIO48 (external LED removed)\nBehaviour: docs/04 §3 | RX firmware M4 flashed on COM6",
       "refs": [
         { "kind": "file", "title": "Protocol design §3", "path": "docs/04-通信协议设计.md", "start": 112, "end": 124 }
       ]
     }
   ],
   "links": [
-    { "id": "tx-link", "from": "tx", "to": "link", "label": "11B frame @ 5Hz", "start": "right", "end": "left" },
+    { "id": "tx-link", "from": "tx", "to": "link", "label": "11B frame @ 10Hz", "start": "right", "end": "left" },
     { "id": "link-rx", "from": "link", "to": "rx", "label": "BLE GATT FFE0/FFE1 verified", "start": "right", "end": "left" },
-    { "id": "rx-led", "from": "rx", "to": "led", "label": "GPIO4", "start": "right", "end": "left" }
+    { "id": "rx-led", "from": "rx", "to": "led", "label": "GPIO48", "start": "right", "end": "left" }
   ]
 }

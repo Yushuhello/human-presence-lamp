@@ -8,6 +8,7 @@
 #include "frame_encode.h"
 #include "ld2410_parse.h"
 #include "protocol_vectors.h"
+#include "radar_config.h"
 #include "tx_schedule.h"
 
 static int g_checks;
@@ -486,6 +487,105 @@ static void test_scheduler_encode_end_to_end(void)
     CHECK(memcmp(frame, PROTOCOL_FRAME_VECTORS[5].frame, WIRE_LEN) == 0);
 }
 
+static void test_radar_config_commands(void)
+{
+    uint8_t f[RADAR_CMD_FRAME_MAX];
+    size_t n;
+
+    /* 手册 2.2.1 进入配置模式 */
+    static const uint8_t ENTER_REF[] = {
+        0xFD, 0xFC, 0xFB, 0xFA, 0x04, 0x00, 0xFF, 0x00, 0x01, 0x00, 0x04, 0x03, 0x02, 0x01
+    };
+    n = radar_cmd_enter_config(f, sizeof(f));
+    CHECK_EQ(n, sizeof(ENTER_REF));
+    CHECK(n == sizeof(ENTER_REF) && memcmp(f, ENTER_REF, sizeof(ENTER_REF)) == 0);
+
+    /* 手册 2.2.2 退出配置模式 */
+    static const uint8_t EXIT_REF[] = {
+        0xFD, 0xFC, 0xFB, 0xFA, 0x02, 0x00, 0xFE, 0x00, 0x04, 0x03, 0x02, 0x01
+    };
+    n = radar_cmd_exit_config(f, sizeof(f));
+    CHECK_EQ(n, sizeof(EXIT_REF));
+    CHECK(n == sizeof(EXIT_REF) && memcmp(f, EXIT_REF, sizeof(EXIT_REF)) == 0);
+
+    /* 手册 2.2.3：最大距离门 8/8，无人持续时间 5s */
+    static const uint8_t MAXDIST_REF[] = {
+        0xFD, 0xFC, 0xFB, 0xFA, 0x14, 0x00, 0x60, 0x00,
+        0x00, 0x00, 0x08, 0x00, 0x00, 0x00,
+        0x01, 0x00, 0x08, 0x00, 0x00, 0x00,
+        0x02, 0x00, 0x05, 0x00, 0x00, 0x00,
+        0x04, 0x03, 0x02, 0x01
+    };
+    n = radar_cmd_set_max_dist_duration(f, sizeof(f), 8u, 8u, 5u);
+    CHECK_EQ(n, sizeof(MAXDIST_REF));
+    CHECK(n == sizeof(MAXDIST_REF) && memcmp(f, MAXDIST_REF, sizeof(MAXDIST_REF)) == 0);
+
+    /* 本项目参数：最大门 8/8、无人持续时间 1s */
+    n = radar_cmd_set_max_dist_duration(f, sizeof(f), RADAR_MAX_MOVE_GATE,
+                                        RADAR_MAX_STILL_GATE, RADAR_NO_ONE_DURATION_SEC);
+    CHECK_EQ(n, 30u);
+    CHECK_EQ(f[4], 0x14u);
+    CHECK_EQ(f[6], 0x60u);
+    CHECK_EQ(f[10], RADAR_MAX_MOVE_GATE);
+    CHECK_EQ(f[16], RADAR_MAX_STILL_GATE);
+    CHECK_EQ(f[22], RADAR_NO_ONE_DURATION_SEC & 0xFFu);
+    CHECK_EQ(f[23], (RADAR_NO_ONE_DURATION_SEC >> 8) & 0xFFu);
+    CHECK_EQ(f[26], 0x04u);
+    CHECK_EQ(f[29], 0x01u);
+
+    /* 手册 2.2.7：距离门 3 运动/静止灵敏度 40 */
+    static const uint8_t GATE_REF[] = {
+        0xFD, 0xFC, 0xFB, 0xFA, 0x14, 0x00, 0x64, 0x00,
+        0x00, 0x00, 0x03, 0x00, 0x00, 0x00,
+        0x01, 0x00, 0x28, 0x00, 0x00, 0x00,
+        0x02, 0x00, 0x28, 0x00, 0x00, 0x00,
+        0x04, 0x03, 0x02, 0x01
+    };
+    n = radar_cmd_set_gate_sens(f, sizeof(f), 3u, 40u, 40u);
+    CHECK_EQ(n, sizeof(GATE_REF));
+    CHECK(n == sizeof(GATE_REF) && memcmp(f, GATE_REF, sizeof(GATE_REF)) == 0);
+
+    /* 9 个距离门逐门配置：门号/运动/静止灵敏度字节正确 */
+    for (uint8_t gate = 0u; gate < RADAR_GATE_COUNT; gate++) {
+        n = radar_cmd_set_gate_sens(f, sizeof(f), gate,
+                                    radar_motion_sens[gate], radar_static_sens[gate]);
+        CHECK_EQ(n, 30u);
+        CHECK_EQ(f[6], 0x64u);
+        CHECK_EQ(f[10], gate);
+        CHECK_EQ(f[16], radar_motion_sens[gate]);
+        CHECK_EQ(f[22], radar_static_sens[gate]);
+        CHECK(radar_motion_sens[gate] < 50u);
+        CHECK(radar_static_sens[gate] <= 30u);
+    }
+
+    n = radar_cmd_restart(f, sizeof(f));
+    CHECK_EQ(n, 12u);
+    CHECK_EQ(f[4], 0x02u);
+    CHECK_EQ(f[6], 0xA3u);
+
+    /* 容量不足应返回 0 */
+    CHECK_EQ(radar_cmd_build(f, 11u, RADAR_CMD_EXIT_CONFIG, NULL, 0u), 0u);
+    CHECK_EQ(radar_cmd_build(NULL, sizeof(f), RADAR_CMD_EXIT_CONFIG, NULL, 0u), 0u);
+    CHECK_EQ(radar_cmd_build(f, sizeof(f), RADAR_CMD_EXIT_CONFIG, NULL, 1u), 0u);
+
+    /* ACK 识别：成功、带噪声前缀、错误命令/失败状态/截断 */
+    static const uint8_t ACK_60[] = {
+        0xFD, 0xFC, 0xFB, 0xFA, 0x04, 0x00, 0x60, 0x01, 0x00, 0x00, 0x04, 0x03, 0x02, 0x01
+    };
+    static const uint8_t ACK_60_NOISY[] = {
+        0x11, 0x22, 0xFD, 0xFC, 0xFB, 0xFA, 0x04, 0x00, 0x60, 0x01, 0x00, 0x00, 0x04, 0x03, 0x02, 0x01
+    };
+    static const uint8_t ACK_60_BAD[] = {
+        0xFD, 0xFC, 0xFB, 0xFA, 0x04, 0x00, 0x60, 0x01, 0x01, 0x00, 0x04, 0x03, 0x02, 0x01
+    };
+    CHECK(radar_ack_find(ACK_60, sizeof(ACK_60), RADAR_CMD_SET_MAX_DIST_DURATION) == 1);
+    CHECK(radar_ack_find(ACK_60_NOISY, sizeof(ACK_60_NOISY), RADAR_CMD_SET_MAX_DIST_DURATION) == 1);
+    CHECK(radar_ack_find(ACK_60, sizeof(ACK_60), RADAR_CMD_SET_GATE_SENS) == 0);
+    CHECK(radar_ack_find(ACK_60_BAD, sizeof(ACK_60_BAD), RADAR_CMD_SET_MAX_DIST_DURATION) == 0);
+    CHECK(radar_ack_find(ACK_60, sizeof(ACK_60) - 1u, RADAR_CMD_SET_MAX_DIST_DURATION) == 0);
+    CHECK(radar_ack_find(NULL, 0u, RADAR_CMD_SET_MAX_DIST_DURATION) == 0);
+}
+
 int main(void)
 {
     test_crc8();
@@ -497,6 +597,7 @@ int main(void)
     test_scheduler_basic();
     test_scheduler_timeout_and_reentry();
     test_scheduler_encode_end_to_end();
+    test_radar_config_commands();
 
     printf("%d checks, %d failures\n", g_checks, g_failures);
     if (g_failures == 0) {

@@ -7,41 +7,33 @@
  *   3. Notify 回调只把字节写入环形缓冲（不进 Serial、不做耗时操作），
  *      主循环把字节喂给 rx_protocol.h 的 A5 5A 滑动窗口解析器：
  *      11 字节定长帧，CRC8（poly 0x07, init 0x00, bytes 2..9），Type=0x01，State<=3；
- *   4. 解析 State/Distance/MovingEnergy/StaticEnergy/Flags 并驱动 LED：
- *      - 默认外接 LED：GPIO4 高电平亮（GPIO4 -> 220Ω -> LED -> GND）；
- *      - 测试可选板载 WS2812 RGB（HW-678A/B，GPIO48）：编译宏 RX_ONBOARD_RGB=1：
- *        - 合法帧 State!=0：立即点亮并刷新 HOLD=5000 ms 保持计时；
- *        - 合法帧 State==0：保持计时未到继续亮，到期熄灭；
- *        - LINK_TIMEOUT_MS=2000 ms 无合法帧：失联，LED 2 Hz 闪烁（亮 250 / 灭 250 ms），
- *          恢复合法帧即退出；
+ *   4. 解析 State/Distance/MovingEnergy/StaticEnergy/Flags 并驱动板载 WS2812 小灯（GPIO48，最终方案）：
+ *      - 合法帧 State!=0：立即点亮并刷新 HOLD=1000 ms 保持计时；
+ *      - 合法帧 State==0：保持计时未到继续亮，到期熄灭；
+ *      - LINK_TIMEOUT_MS=2000 ms 无合法帧：失联，LED 2 Hz 闪烁（亮 250 / 灭 250 ms），
+ *        恢复合法帧即退出；
+ *      - 已去除外接 LED（GPIO4）方案，不再使用 RX_ONBOARD_RGB 编译宏。
  *   5. 断线检测（BLEClient::isConnected 轮询）后自动重扫/重连；
  *   6. LED 状态机由独立 FreeRTOS 任务每 20 ms 刷新，保证扫描/连接阻塞期间也能按
- *      5 s 保持 / 2 s 失联超时 / 2 Hz 闪烁运行；串口日志全部在主循环打印。
+ *      1 s 保持 / 2 s 失联超时 / 2 Hz 闪烁运行；串口日志全部在主循环打印。
  *
  * 硬件：ESP32-S3 核心板 HW-678A/HW-678B（COM 口 CH343→COM6，UART0 输出构建）；
- *   外接 LED：GPIO4 -> 220Ω -> LED -> GND（高电平点亮）；
+ *   小灯：板载 WS2812 RGB（GPIO48，暖黄绿低亮度），不接任何外接 LED；
  *   发射端 JDY-29 由 STM32 侧 5V 供电（3.6–6V，3.3V 不启动），接收端不接 JDY 的 UART。
  *
  * 参考：docs/04-通信协议设计.md、tools/protocol.py、
  *   firmware/rx_esp32s3/ble_gatt_test/ble_gatt_test.ino（Arduino-ESP32 core 4.0.0 BLE API 实测用法）。
  */
-#ifndef RX_ONBOARD_RGB
-#define RX_ONBOARD_RGB 0  // 0=外接 LED(GPIO4 高电平亮)；1=板载 WS2812 RGB(GPIO48)
-#endif
-
 #include <Arduino.h>
 #include <BLE.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
-#if RX_ONBOARD_RGB
 #include <esp32-hal-rgb-led.h>
-#endif
 
 #include "rx_protocol.h"
 
 // ---------------- 参数 ----------------
-static const uint8_t LED_PIN = 4;           // 外接 LED：高电平点亮
-static const uint8_t ONBOARD_RGB_PIN = 48;  // HW-678A/B 板载 WS2812 数据脚
+static const uint8_t ONBOARD_RGB_PIN = 48;  // HW-678A/B 板载 WS2812 数据脚（最终方案：仅板载小灯）
 static const char *TARGET_NAME = "JDY-29";
 static const char *TARGET_ADDR = "29:01:01:00:03:2f";
 static const uint16_t TARGET_SVC16 = 0xFFE0;
@@ -73,18 +65,14 @@ static RxLedState g_led;
 
 // ---------------- LED 驱动（纯状态机在 rx_protocol.h） ----------------
 static void ledWrite(bool on) {
-#if RX_ONBOARD_RGB
   static int8_t last = -1;
   if ((int8_t)on == last) return;
   last = on ? 1 : 0;
   if (on) {
-    rgbLedWrite(ONBOARD_RGB_PIN, 16, 24, 0);  // 暖黄绿，低亮度（WS2812）
+    rgbLedWrite(ONBOARD_RGB_PIN, 16, 24, 0);  // 暖黄绿，低亮度（板载 WS2812）
   } else {
     rgbLedWrite(ONBOARD_RGB_PIN, 0, 0, 0);
   }
-#else
-  digitalWrite(LED_PIN, on ? HIGH : LOW);
-#endif
 }
 
 static void ledRefresh(uint32_t now_ms) {
@@ -288,33 +276,21 @@ static bool scanAndConnect() {
 void setup() {
   Serial.begin(115200);
   delay(300);
-#if RX_ONBOARD_RGB
   pinMode(ONBOARD_RGB_PIN, OUTPUT);
   digitalWrite(ONBOARD_RGB_PIN, LOW);
   // 开机自检：板载 WS2812 亮 200 ms 后灭，确认灯本身可用
   rgbLedWrite(ONBOARD_RGB_PIN, 8, 16, 24);
   delay(200);
   rgbLedWrite(ONBOARD_RGB_PIN, 0, 0, 0);
-#else
-  pinMode(LED_PIN, OUTPUT);
-  digitalWrite(LED_PIN, LOW);
-#endif
   rx_stream_init(&g_stream);
   rx_led_init(&g_led);
 
   Serial.println();
   Serial.println("=== M4 rx_receiver: ESP32-S3 BLE Central -> JDY-29 GATT (FFE0/FFE1) ===");
-#if RX_ONBOARD_RGB
   Serial.printf("LED=onboard WS2812 RGB GPIO%u; HOLD=%lums LINK_TIMEOUT=%lums BLINK=2Hz on=%lums off=%lums\n",
                 (unsigned)ONBOARD_RGB_PIN, (unsigned long)RX_HOLD_MS,
                 (unsigned long)RX_LINK_TIMEOUT_MS, (unsigned long)RX_BLINK_ON_MS,
                 (unsigned long)(RX_BLINK_PERIOD_MS - RX_BLINK_ON_MS));
-#else
-  Serial.printf("LED=GPIO%u active-high; HOLD=%lums LINK_TIMEOUT=%lums BLINK=2Hz on=%lums off=%lums\n",
-                (unsigned)LED_PIN, (unsigned long)RX_HOLD_MS,
-                (unsigned long)RX_LINK_TIMEOUT_MS, (unsigned long)RX_BLINK_ON_MS,
-                (unsigned long)(RX_BLINK_PERIOD_MS - RX_BLINK_ON_MS));
-#endif
   Serial.printf("Target: addr=%s name=%s service=FFE0 char=FFE1(handle 0x000C) Notify\n",
                 TARGET_ADDR, TARGET_NAME);
 

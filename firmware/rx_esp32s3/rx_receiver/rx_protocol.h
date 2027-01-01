@@ -21,7 +21,7 @@
 #define RX_WIRE_TYPE_REPORT 0x01u
 
 /* LED 行为参数（docs/04-通信协议设计.md §3） */
-#define RX_HOLD_MS 5000u
+#define RX_HOLD_MS 1000u /* 有人后保持 1 s（2027-01-01 由 5000 ms 缩短） */
 #define RX_LINK_TIMEOUT_MS 2000u
 /* 失联闪烁 2 Hz：一个周期 500 ms = 亮 250 ms + 灭 250 ms（每秒 2 次亮灭） */
 #define RX_BLINK_PERIOD_MS 500u
