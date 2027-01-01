@@ -29,11 +29,13 @@ from qfluentwidgets import (
     FluentIcon,
     InfoBar,
     SegmentedWidget,
+    SwitchButton,
     ToolTipFilter,
     ToolTipPosition,
     TransparentToolButton,
 )
 
+from .filters import SampleFilter
 from .recorder import Recorder
 from .sources import DemoSource, ReplaySource, SerialSource, available_ports
 from .theme import (
@@ -166,6 +168,19 @@ class AppBar(PanelCard):
         self.source_selector.installEventFilter(ToolTipFilter(self.source_selector, 350, ToolTipPosition.TOP))
         row.addWidget(self.source_selector)
 
+        self.filter_label = QLabel("降噪", self)
+        self.filter_label.setFont(ui_font(10))
+        row.addWidget(self.filter_label)
+        self.filter_btn = SwitchButton(self)
+        self.filter_btn.setOnText("开")
+        self.filter_btn.setOffText("关")
+        self.filter_btn.setChecked(False)
+        self.filter_btn.setToolTip(
+            "降噪：距离中值滤波 + 能量 EMA + 状态去抖；原始帧与录制保持原值"
+        )
+        self.filter_btn.installEventFilter(ToolTipFilter(self.filter_btn, 300, ToolTipPosition.TOP))
+        row.addWidget(self.filter_btn)
+
         self.theme_btn = TransparentToolButton(FluentIcon.BRIGHTNESS, self)
         self.theme_btn.setFixedSize(36, 36)
         self.theme_btn.setToolTip("切换深色 / 浅色主题")
@@ -178,6 +193,7 @@ class AppBar(PanelCard):
         p = self._palette
         _set_label_color(self.title_label, p["text"])
         _set_label_color(self.subtitle_label, p["text_muted"])
+        _set_label_color(self.filter_label, p["text_muted"])
         self.logo.set_palette(p)
         self.status_pill.set_palette(p)
 
@@ -229,6 +245,8 @@ class MainWindow(QWidget):
         self._replay_speed = 1.0
         self._recording = False
         self._recorder: Recorder | None = None
+        self._filter_enabled = False
+        self._sample_filter = SampleFilter()
 
         self._build_ui()
         self._init_sources()
@@ -343,6 +361,7 @@ class MainWindow(QWidget):
     def _connect_signals(self) -> None:
         self.app_bar.theme_btn.clicked.connect(self.toggle_theme)
         self.app_bar.source_selector.currentItemChanged.connect(self._on_source_route_changed)
+        self.app_bar.filter_btn.checkedChanged.connect(self._on_filter_toggled)
 
         bar = self.playback_bar
         bar.refresh_ports_requested.connect(self._on_refresh_ports_clicked)
@@ -385,13 +404,24 @@ class MainWindow(QWidget):
         painter.end()
 
     # ------------------------------------------------------------ 公开数据入口
+    def _process_sample(self, sample):
+        """按当前降噪开关返回显示用 Sample（原始帧表/录制仍使用入参）。"""
+        if self._filter_enabled:
+            return self._sample_filter.process(sample)
+        return sample
+
+    def _on_filter_toggled(self, checked: bool) -> None:
+        self._filter_enabled = bool(checked)
+        self._sample_filter.reset()
+
     def on_sample(self, sample) -> None:
         """喂入一帧 Sample：更新 KPI、曲线、雷达、健康/灯效、帧表，并写入录制。"""
-        self.kpi_row.update_sample(sample)
-        self.distance_chart.add_sample(sample)
-        self.energy_chart.add_sample(sample)
-        self.proximity_view.set_sample(sample)
-        self.health_card.add_sample(sample, int(time.time() * 1000))
+        display = self._process_sample(sample)
+        self.kpi_row.update_sample(display)
+        self.distance_chart.add_sample(display)
+        self.energy_chart.add_sample(display)
+        self.proximity_view.set_sample(display)
+        self.health_card.add_sample(display, int(time.time() * 1000))
         self.frame_table.add_sample(sample)
         if self._recording and self._recorder is not None:
             try:
@@ -453,6 +483,7 @@ class MainWindow(QWidget):
 
     # ------------------------------------------------------------ 缓冲与重置
     def _clear_stream_buffers(self) -> None:
+        self._sample_filter.reset()
         self.distance_chart.clear()
         self.energy_chart.clear()
         self.proximity_view.clear()

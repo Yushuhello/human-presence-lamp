@@ -14,6 +14,7 @@
 - **链路健康**：帧率、总帧/有效/坏帧/resync、接收字节、最后帧时间；可选 **模拟灯效** 开关（有人立即亮并保持 5 s；无人 5 s 后灭；2 s 无合法帧则失联 2 Hz 闪烁）。
 - **录制与回放**：任意来源录制为 CSV（10 列，含原始帧 hex）；回放支持播放/暂停、进度拖动、0.5×/1×/2×/4× 倍速、循环。
 - **原始帧表**：最近 500 行（时间/状态/距离能量/探测距离/hex），自动滚动，点击或双击查看帧详情。
+- **可选降噪开关（顶栏，默认关）**：距离 5 帧中值 + 能量 5 帧中值/E​​MA（α=0.35）+ 状态连续确认 3 帧；仅作用于看板显示，原始帧表与录制保留原始值；真实日志运动/静止距离抖动 -69%/-68%，运动能量 -76%，状态切换 20→6。
 - **深/浅色主题**：右上角按钮一键切换（QSettings 持久化，默认深色），所有自绘控件与 pyqtgraph 即时刷新。
 - **导出截图**：保存当前窗口 PNG 到 `recordings/screenshots/`。
 
@@ -47,6 +48,7 @@ python host/radar_scope/app.py             # 同上，默认启动演示
 | 顶部数据源 `串口直连 / 回放 / 演示` | 切换数据源；演示自动开始，串口需点「连接」，回放需先选文件或已加载 |
 | 顶部右侧状态药丸 | 显示未连接 / 串口 Hz / 回放中倍速 / 演示 Hz |
 | 顶部右侧太阳/月亮按钮 | 一键切换深色/浅色主题（持久化） |
+| 顶部右侧「降噪」开关 | 默认关；开启后看板显示经距离中值/能量 EMA/状态去抖；帧表与录制仍为原始值（详见 docs/05 第 7 节） |
 | 端口 + 刷新 / 波特率 / 连接 | 串口模式下选择端口（默认 COM6）与波特率（默认 256000）并连接/断开；重连前可点刷新 |
 | 开始录制/停止录制 | 录制任何来源的有效帧到 CSV，停止后在右下角提示路径与帧数 |
 | 打开回放 | 选择 `.csv` / `.txt` / `.log`（录制 CSV 或 `docs/logs/` 的文本日志）并播放 |
@@ -76,6 +78,7 @@ host/radar_scope/
 │   ├── models.py               # Sample / StreamStats / 状态名
 │   ├── sources.py              # Ld2410StreamParser / SerialSource / ReplaySource / DemoSource
 │   ├── recorder.py             # Recorder / load_csv / import_text_log
+│   ├── filters.py              # SampleFilter / FilterConfig（距离中值 + 能量 EMA + 状态去抖）
 │   ├── theme.py                # 深/浅 palette + ThemeManager + QSettings
 │   ├── main_window.py          # 单页仪表盘、信号/切源/录制/回放逻辑
 │   └── widgets/
@@ -84,7 +87,7 @@ host/radar_scope/
 │       ├── proximity_view.py   # 半圆雷达态势自绘
 │       ├── frame_table.py      # 500 行原始帧表 + 详情弹窗
 │       └── playback_bar.py     # 工具条/回放条
-├── tests/                      # 18 个 unittest（协议扫描/录制/演示与回放）
+├── tests/                      # 28 个 unittest（协议扫描/录制/演示回放/降噪 10 项）
 └── recordings/                 # 运行时生成（git 忽略）
 ```
 
@@ -92,7 +95,7 @@ host/radar_scope/
 
 ```bash
 python tools/protocol.py                                  # all self-tests passed
-python -m unittest discover -s host/radar_scope/tests -v  # 18 tests OK
+QT_QPA_PLATFORM=offscreen python -m unittest discover -s host/radar_scope/tests -v  # 28 tests OK
 ```
 
 ## 已知限制 / 排障
