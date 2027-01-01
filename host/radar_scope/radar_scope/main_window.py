@@ -55,6 +55,7 @@ from .widgets import (
     StatusPill,
     format_mmss,
 )
+from .widgets.range_space_view import RangeSpaceView
 from .widgets.stat_cards import PanelCard, _set_label_color
 
 APP_TITLE = "RadarScope · LD2410C 雷达上位机"
@@ -287,7 +288,7 @@ class MainWindow(QWidget):
         self.kpi_row = KpiRow(self._palette, self.dashboard)
         dash_layout.addWidget(self.kpi_row)
 
-        # 主可视化行：左 2/3 距离曲线，右 1/3 雷达态势
+        # 主可视化行：距离曲线(2) + 雷达态势(1) + 探测范围空间视图(1)
         main_row = QHBoxLayout()
         main_row.setContentsMargins(0, 0, 0, 0)
         main_row.setSpacing(10)
@@ -303,8 +304,11 @@ class MainWindow(QWidget):
         )
         self.proximity_view = ProximityView(self._palette, self.dashboard)
         self.proximity_view.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+        self.range_space_view = RangeSpaceView(self._palette, self.dashboard)
+        self.range_space_view.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         main_row.addWidget(self.distance_chart, 2)
         main_row.addWidget(self.proximity_view, 1)
+        main_row.addWidget(self.range_space_view, 1)
         dash_layout.addLayout(main_row, 13)
 
         # 次级行：左 2/3 能量曲线，右 1/3 链路健康 + 模拟灯
@@ -392,6 +396,7 @@ class MainWindow(QWidget):
             self.distance_chart,
             self.energy_chart,
             self.proximity_view,
+            self.range_space_view,
             self.health_card,
             self.playback_bar,
             self.frame_table,
@@ -421,6 +426,7 @@ class MainWindow(QWidget):
         self.distance_chart.add_sample(display)
         self.energy_chart.add_sample(display)
         self.proximity_view.set_sample(display)
+        self.range_space_view.set_sample(display)
         self.health_card.add_sample(display, int(time.time() * 1000))
         self.frame_table.add_sample(sample)
         if self._recording and self._recorder is not None:
@@ -487,6 +493,7 @@ class MainWindow(QWidget):
         self.distance_chart.clear()
         self.energy_chart.clear()
         self.proximity_view.clear()
+        self.range_space_view.clear()
         self.frame_table.clear()
 
     def _reset_data_views(self) -> None:

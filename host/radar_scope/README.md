@@ -10,7 +10,7 @@
 
 - **三种数据源**：串口直连（COM 口原始 LD2410C 帧，256000 8N1）、回放（CSV 录制文件或文本日志）、演示（内置 11 s 循环剧本，10 Hz）。
 - **五个实时 KPI 卡**：当前状态（无人/运动/静止/运动+静止）、运动距离+能量、静止距离+能量、探测距离、链路帧率（总帧/坏帧）。
-- **可视化**：距离曲线（运动/静止/探测，30 s/60 s/5 min 滚动窗）、能量曲线、自绘半圆雷达态势（0–600 cm 同心弧 + 目标光点 + 探测弧高亮）。
+- **可视化**：距离曲线（运动/静止/探测，30 s/60 s/5 min 滚动窗）、能量曲线、自绘半圆雷达态势（0–600 cm 同心弧 + 目标光点 + 探测弧高亮）、探测范围空间可视化（运动/静止/探测距离在真实量程内的空间分布）。
 - **链路健康**：帧率、总帧/有效/坏帧/resync、接收字节、最后帧时间；可选 **模拟灯效** 开关（有人立即亮并保持 5 s；无人 5 s 后灭；2 s 无合法帧则失联 2 Hz 闪烁）。
 - **录制与回放**：任意来源录制为 CSV（10 列，含原始帧 hex）；回放支持播放/暂停、进度拖动、0.5×/1×/2×/4× 倍速、循环。
 - **原始帧表**：最近 500 行（时间/状态/距离能量/探测距离/hex），自动滚动，点击或双击查看帧详情。
@@ -85,9 +85,10 @@ host/radar_scope/
 │       ├── stat_cards.py       # 5 KPI 卡、状态药丸、健康卡+模拟灯效
 │       ├── charts.py           # 距离/能量 pyqtgraph 曲线
 │       ├── proximity_view.py   # 半圆雷达态势自绘
+│       ├── range_space_view.py # 探测范围空间可视化
 │       ├── frame_table.py      # 500 行原始帧表 + 详情弹窗
 │       └── playback_bar.py     # 工具条/回放条
-├── tests/                      # 28 个 unittest（协议扫描/录制/演示回放/降噪 10 项）
+├── tests/                      # unittest（协议扫描/录制/演示回放/降噪/范围空间集成）
 └── recordings/                 # 运行时生成（git 忽略）
 ```
 
@@ -95,7 +96,7 @@ host/radar_scope/
 
 ```bash
 python tools/protocol.py                                  # all self-tests passed
-QT_QPA_PLATFORM=offscreen python -m unittest discover -s host/radar_scope/tests -v  # 28 tests OK
+QT_QPA_PLATFORM=offscreen python -m unittest discover -s host/radar_scope/tests -v  # 全部通过
 ```
 
 ## 已知限制 / 排障
