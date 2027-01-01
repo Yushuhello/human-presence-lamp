@@ -1,0 +1,138 @@
+=== ble_verify_rx 2027-01-01T20:51:59 ===
+[SERIAL] capturing COM6 @ 115200 (reset via DTR/RTS)
+[SERIAL] ESP-ROM:esp32s3-20210327
+[SERIAL] Build:Mar 27 2021
+[SERIAL] rst:0x1 (POWERON),boot:0x8 (SPI_FAST_FLASH_BOOT)
+[SERIAL] SPIWP:0xee
+[SERIAL] mode:DIO, clock div:1
+[SERIAL] load:0x3fce2820,len:0x1050
+[SERIAL] load:0x403c8700,len:0xcf0
+[SERIAL] load:0x403cb700,len:0x30e4
+[SERIAL] entry 0x403c889c
+[SCAN] discovering for 10.0s (name=HumanLamp-RX, service=6e400001-b5a3-f393-e0a9-e50e24dcca9e) ...
+[SERIAL] �
+[SERIAL] === M4 rx_receiver: ESP32-S3 BLE Central -> JDY-29 GATT (FFE0/FFE1) ===
+[SERIAL] LED=onboard WS2812 RGB GPIO48; HOLD=1000ms LINK_TIMEOUT=2000ms BLINK=2Hz on=250ms off=250ms
+[SERIAL] Target: addr=29:01:01:00:03:2f name=JDY-29 service=FFE0 char=FFE1(handle 0x000C) Notify
+[SERIAL] BLE init OK
+[SERIAL] PC BLE: advertising name=HumanLamp-RX service=6E400001-B5A3-F393-E0A9-E50E24DCCA9E
+[SERIAL] SCAN: searching 29:01:01:00:03:2f / JDY-29 ...
+[SERIAL] SCAN: match by addr addr=29:01:01:00:03:2f name=JDY-29 rssi=-80
+[SERIAL] SCAN: done devices=9 found=1
+[SERIAL] CONNECT: addr=29:01:01:00:03:2f name=JDY-29 rssi=-80
+[SERIAL] CONNECT: OK service=FFE0 char=FFE1 handle=0x000C notify=subscribed
+[SERIAL] EVENT: connected; waiting Notify frames
+[SERIAL] FRAME seq=102 state=3 dist=0cm movE=100 staE=100 flags=0x01
+[SERIAL] FRAME seq=103 state=3 dist=0cm movE=100 staE=100 flags=0x01
+[SERIAL] FRAME seq=104 state=3 dist=0cm movE=100 staE=100 flags=0x01
+[SERIAL] FRAME seq=105 state=3 dist=0cm movE=100 staE=100 flags=0x01
+[SERIAL] FRAME seq=106 state=3 dist=0cm movE=100 staE=100 flags=0x01
+[SERIAL] FRAME seq=107 state=3 dist=0cm movE=100 staE=100 flags=0x01
+[SERIAL] FRAME seq=108 state=3 dist=0cm movE=100 staE=100 flags=0x01
+[SERIAL] FRAME seq=109 state=3 dist=0cm movE=100 staE=100 flags=0x01
+[SERIAL] FRAME seq=110 state=3 dist=0cm movE=100 staE=100 flags=0x01
+[SERIAL] FRAME seq=111 state=3 dist=0cm movE=100 staE=100 flags=0x01
+[SERIAL] FRAME seq=112 state=3 dist=0cm movE=100 staE=100 flags=0x01
+[SERIAL] FRAME seq=113 state=3 dist=0cm movE=100 staE=100 flags=0x01
+[SERIAL] FRAME seq=114 state=3 dist=0cm movE=100 staE=100 flags=0x01
+[SERIAL] FRAME seq=115 state=3 dist=0cm movE=100 staE=100 flags=0x01
+[SERIAL] FRAME seq=116 state=3 dist=0cm movE=100 staE=100 flags=0x01
+[SERIAL] FRAME seq=117 state=3 dist=0cm movE=100 staE=100 flags=0x01
+[SERIAL] FRAME seq=118 state=3 dist=0cm movE=100 staE=100 flags=0x01
+[SERIAL] FRAME seq=119 state=3 dist=0cm movE=100 staE=100 flags=0x01
+[SCAN] discovered 7 device(s)
+[SCAN] matched addr=C4:9E:7E:20:26:4D name=HumanLamp-RX rssi=-30 service_uuids=['6e400001-b5a3-f393-e0a9-e50e24dcca9e']
+[SERIAL] FRAME seq=120 state=3 dist=0cm movE=100 staE=100 flags=0x01
+[SERIAL] FRAME seq=121 state=3 dist=0cm movE=100 staE=100 flags=0x01
+[SERIAL] FRAME seq=122 state=3 dist=0cm movE=100 staE=100 flags=0x01
+[SERIAL] FRAME seq=123 state=3 dist=0cm movE=55 staE=100 flags=0x01
+[SERIAL] FRAME seq=124 state=3 dist=0cm movE=100 staE=100 flags=0x01
+[SERIAL] PC BLE: connected addr=44:03:2c:64:1f:71 handle=1 mtu=23
+[SERIAL] PC BLE: mtu=256
+[SERIAL] FRAME seq=125 state=3 dist=0cm movE=100 staE=100 flags=0x01
+[SERIAL] FRAME seq=126 state=3 dist=0cm movE=87 staE=100 flags=0x01
+[SERIAL] FRAME seq=127 state=3 dist=0cm movE=100 staE=100 flags=0x01
+[SERIAL] FRAME seq=128 state=3 dist=0cm movE=100 staE=100 flags=0x01
+[SERIAL] FRAME seq=129 state=3 dist=0cm movE=100 staE=100 flags=0x01
+[SERIAL] FRAME seq=130 state=3 dist=0cm movE=100 staE=100 flags=0x01
+[SERIAL] FRAME seq=131 state=3 dist=0cm movE=35 staE=100 flags=0x01
+[SERIAL] FRAME seq=132 state=2 dist=0cm movE=0 staE=100 flags=0x01
+[SERIAL] FRAME seq=133 state=3 dist=0cm movE=100 staE=100 flags=0x01
+[SERIAL] FRAME seq=134 state=3 dist=0cm movE=100 staE=100 flags=0x01
+[SERIAL] FRAME seq=135 state=3 dist=0cm movE=100 staE=100 flags=0x01
+[SERIAL] FRAME seq=136 state=3 dist=0cm movE=100 staE=100 flags=0x01
+[SERIAL] FRAME seq=137 state=3 dist=0cm movE=100 staE=100 flags=0x01
+[SERIAL] FRAME seq=138 state=3 dist=0cm movE=100 staE=100 flags=0x01
+[SERIAL] FRAME seq=139 state=3 dist=0cm movE=100 staE=100 flags=0x01
+[SERIAL] FRAME seq=140 state=3 dist=0cm movE=55 staE=100 flags=0x01
+[SERIAL] FRAME seq=141 state=3 dist=0cm movE=100 staE=100 flags=0x01
+[SERIAL] FRAME seq=142 state=3 dist=0cm movE=100 staE=100 flags=0x01
+[SERIAL] FRAME seq=143 state=3 dist=0cm movE=100 staE=100 flags=0x01
+[SERIAL] FRAME seq=144 state=3 dist=0cm movE=100 staE=100 flags=0x01
+[SERIAL] FRAME seq=145 state=3 dist=0cm movE=100 staE=100 flags=0x01
+[SERIAL] FRAME seq=146 state=2 dist=0cm movE=0 staE=100 flags=0x01
+[CONNECT] connected=True address=C4:9E:7E:20:26:4D
+[GATT] mtu=256
+[GATT] service 00001800-0000-1000-8000-00805f9b34fb handle=0x0001
+[GATT]   char 00002a00-0000-1000-8000-00805f9b34fb handle=0x0002 props=[read]
+[GATT]   char 00002a01-0000-1000-8000-00805f9b34fb handle=0x0004 props=[read]
+[GATT] service 00001801-0000-1000-8000-00805f9b34fb handle=0x0006
+[GATT]   char 00002a05-0000-1000-8000-00805f9b34fb handle=0x0007 props=[indicate]
+[GATT]   char 00002b3a-0000-1000-8000-00805f9b34fb handle=0x000A props=[read]
+[GATT]   char 00002b29-0000-1000-8000-00805f9b34fb handle=0x000C props=[write,read]
+[GATT] service 6e400001-b5a3-f393-e0a9-e50e24dcca9e handle=0x000E
+[GATT]   char 6e400002-b5a3-f393-e0a9-e50e24dcca9e handle=0x000F props=[write,write-without-response]
+[GATT]   char 6e400003-b5a3-f393-e0a9-e50e24dcca9e handle=0x0011 props=[notify]
+[GATT] nus=True rx_write=True tx_notify=True (rx_props=['write', 'write-without-response'], tx_props=['notify'])
+[SERIAL] PC BLE: tx notify enabled handle=1 subValue=0x0001
+[SERIAL] FRAME seq=147 state=3 dist=0cm movE=76 staE=100 flags=0x01
+[SERIAL] FRAME seq=148 state=3 dist=0cm movE=76 staE=100 flags=0x01
+[NOTIFY] STATUS up=12842ms connected=1 notify=50 frames=45 crcErr=0 badType=0 badState=0 junk=0 ringDrop=0 led=1 linkLost=0
+[NOTIFY] subscribed TX
+[SERIAL] FRAME seq=149 state=3 dist=0cm movE=100 staE=100 flags=0x01
+[NOTIFY] FRAME seq=147 state=3 dist=0cm movE=76 staE=100 flags=0x01
+[SERIAL] FRAME seq=150 state=3 dist=0cm movE=100 staE=100 flags=0x01
+[NOTIFY] FRAME seq=148 state=3 dist=0cm movE=76 staE=100 flags=0x01
+[SERIAL] FRAME seq=151 state=3 dist=33cm movE=53 staE=100 flags=0x01
+[NOTIFY] FRAME seq=149 state=3 dist=0cm movE=100 staE=100 flags=0x01
+[NOTIFY] PONG
+[WRITE] PING\n
+[CHECK] ping_pong=PASS
+[SERIAL] FRAME seq=152 state=3 dist=30cm movE=100 staE=100 flags=0x01
+[NOTIFY] FRAME seq=150 state=3 dist=0cm movE=100 staE=100 flags=0x01
+[SERIAL] FRAME seq=153 state=3 dist=33cm movE=99 staE=100 flags=0x01
+[SERIAL] STATUS up=13540ms connected=1 notify=57 frames=52 crcErr=0 badType=0 badState=0 junk=0 ringDrop=0 led=1 linkLost=0
+[SERIAL] FRAME seq=154 state=3 dist=30cm movE=33 staE=100 flags=0x01
+[NOTIFY] FRAME seq=151 state=3 dist=33cm movE=53 staE=100 flags=0x01
+[NOTIFY] FRAME seq=152 state=3 dist=30cm movE=100 staE=100 flags=0x01
+[SERIAL] FRAME seq=155 state=3 dist=0cm movE=100 staE=100 flags=0x01
+[NOTIFY] STATUS up=13382ms connected=1 notify=56 frames=51 crcErr=0 badType=0 badState=0 junk=0 ringDrop=0 led=1 linkLost=0
+[SERIAL] FRAME seq=156 state=3 dist=0cm movE=100 staE=100 flags=0x01
+[WRITE] STATUS\n
+[CHECK] status=PASS example='STATUS up=13382ms connected=1 notify=56 frames=51 crcErr=0 badType=0 badState=0 junk=0 ringDrop=0 led=1 linkLost=0'
+[SERIAL] FRAME seq=157 state=3 dist=0cm movE=100 staE=100 flags=0x01
+[NOTIFY] FRAME seq=153 state=3 dist=33cm movE=99 staE=100 flags=0x01
+[CHECK] frame=PASS got=1 example='FRAME seq=153 state=3 dist=33cm movE=99 staE=100 flags=0x01'
+[SERIAL] PC BLE: tx notify disabled handle=1 subValue=0x0000
+[SERIAL] FRAME seq=158 state=3 dist=0cm movE=100 staE=100 flags=0x01
+[NOTIFY] STATUS up=13540ms connected=1 notify=57 frames=52 crcErr=0 badType=0 badState=0 junk=0 ringDrop=0 led=1 linkLost=0
+[SERIAL] FRAME seq=159 state=3 dist=0cm movE=100 staE=100 flags=0x01
+[NOTIFY] FRAME seq=154 state=3 dist=30cm movE=33 staE=100 flags=0x01
+[SERIAL] FRAME seq=160 state=3 dist=0cm movE=100 staE=100 flags=0x01
+[NOTIFY] FRAME seq=155 state=3 dist=0cm movE=100 staE=100 flags=0x01
+[SERIAL] FRAME seq=161 state=3 dist=0cm movE=100 staE=100 flags=0x01
+[NOTIFY] FRAME seq=156 state=3 dist=0cm movE=100 staE=100 flags=0x01
+[SERIAL] FRAME seq=162 state=3 dist=0cm movE=100 staE=100 flags=0x01
+[NOTIFY] FRAME seq=157 state=3 dist=0cm movE=100 staE=100 flags=0x01
+[SERIAL] FRAME seq=163 state=3 dist=0cm movE=100 staE=100 flags=0x01
+[DISCONNECT] done
+[SUMMARY] scan=PASS nus_service=PASS rx_tx_chars=PASS ping_pong=PASS status=PASS frame=PASS
+[SERIAL] FRAME seq=164 state=3 dist=0cm movE=100 staE=100 flags=0x01
+[SERIAL] FRAME seq=165 state=3 dist=0cm movE=100 staE=100 flags=0x01
+[SERIAL] FRAME seq=166 state=3 dist=0cm movE=100 staE=100 flags=0x01
+[SERIAL] FRAME seq=167 state=3 dist=0cm movE=61 staE=100 flags=0x01
+[SERIAL] FRAME seq=168 state=2 dist=0cm movE=0 staE=100 flags=0x01
+[SERIAL] FRAME seq=169 state=3 dist=0cm movE=43 staE=100 flags=0x01
+[SERIAL] FRAME seq=170 state=3 dist=0cm movE=43 staE=100 flags=0x01
+[SERIAL] closed lines=95 frames=69
+[CHECK] serial_frames=PASS

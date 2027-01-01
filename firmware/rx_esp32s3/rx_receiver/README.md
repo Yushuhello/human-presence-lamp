@@ -1,4 +1,4 @@
-# M4 接收端固件 `rx_receiver`（ESP32-S3 BLE Central / GATT Client）
+# M4 接收端固件 `rx_receiver`（ESP32-S3 BLE Central + Peripheral）
 
 > 目标硬件：ESP32-S3 核心板 **HW-678A / HW-678B**（COM 口 CH343 → **COM6**，UART0 输出构建）
 > 对应协议：[`docs/04-通信协议设计.md`](../../../docs/04-通信协议设计.md)、参考实现 [`tools/protocol.py`](../../../tools/protocol.py)
@@ -8,7 +8,7 @@
 
 | 文件 | 说明 |
 |---|---|
-| `rx_receiver.ino` | BLE Central 扫描/连接 JDY-29 → 枚举 FFE0/FFE1 → 订阅 Notify → 环形缓冲 → 主循环解析/日志 + 断线重连；LED 由独立 FreeRTOS 任务每 20 ms 刷新 |
+| `rx_receiver.ino` | BLE Central 扫描/连接 JDY-29 → 枚举 FFE0/FFE1 → 订阅 Notify → 环形缓冲 → 主循环解析/日志 + 断线重连；同时作 BLE Peripheral（设备名 `HumanLamp-RX`，Nordic UART Service）向 PC 转发帧与 STATUS、响应行命令；LED 由独立 FreeRTOS 任务每 20 ms 刷新 |
 | `rx_protocol.h` | 纯 C 逻辑：CRC8、11 字节帧校验、A5 5A 滑动窗口字节流解析、LED 状态机（不依赖 Arduino，可主机测试） |
 | `README.md` | 本说明 |
 
@@ -66,6 +66,29 @@ COM Type-C (CH343) ──── PC USB（COM6, 115200 日志/烧录）
 - BLE 回调 `onNotify` 只把字节写入 512 B 环形缓冲（临界区保护，满则丢弃并累加 `ringDrop`），**不调用 Serial/不阻塞**；解析、LED 立即响应与日志全部在主循环完成。LED 独立任务每 20 ms 刷新，因此 6 s 扫描/8 s 连接阻塞期间仍能正确保持/超时/闪烁。
 - 串口日志（115200，主循环打印）：`SCAN:`、`CONNECT:`、`EVENT:`、每帧 `FRAME seq=.. state=.. dist=..cm movE=.. staE=.. flags=0x..`、每 5 s 一条 `STATUS ... frames/crcErr/badType/badState/junk/ringDrop/notify/led/linkLost`。
 
+## 3.1 PC 侧 BLE 外设服务（Nordic UART Service，2027-01-01 新增）
+
+ESP32-S3 在连接 JDY-29（Central）的同时作为 **Peripheral / GATT Server** 广播，设备名 `HumanLamp-RX`（NimBLE 多连接链路，二者并行互不干扰）：
+
+| 角色 | 特征 UUID | 属性 | 行为 |
+|---|---|---|---|
+| Service | `6E400001-B5A3-F393-E0A9-E50E24DCCA9E` | — | Nordic UART Service |
+| RX（PC → ESP32） | `6E400002-B5A3-F393-E0A9-E50E24DCCA9E` | Write / WriteNoResponse，开放写 | 按 `\n`/`\r\n` 分行解析 ASCII 命令 |
+| TX（ESP32 → PC） | `6E400003-B5A3-F393-E0A9-E50E24DCCA9E` | Notify | 转发每个有效雷达 `FRAME` 行、周期（5 s）与关键 `STATUS` 行及命令应答 |
+
+命令：`PING\n` → 通知 `PONG\n`；`STATUS\n` → 通知当前 `STATUS ...\n` 行；其它 → `ERR unknown command\n`。
+通知文本按对端 MTU-3 分片（NimBLE 不分片；PC 侧需按行重组），实测 MTU 256。订阅 TX 后立即推送一条 `STATUS`；`FRAME` 行格式与串口完全一致（`FRAME seq=.. state=.. dist=..cm movE=.. staE=.. flags=0x..`），串口日志功能保持不变。
+
+广播由固件自行管理：`setupPeripheral()` 启动，断开后 `peripheralTick()` 每 1 s 重试直到重新广播；PC 连接/断开/MTU/订阅事件会打印 `PC BLE: ...` 串口日志。
+
+PC 端 bleak 实测脚本：`host/ble_verify_rx.py`（扫描 → 连接 → 订阅 → PING/PONG → STATUS → ≥1 FRAME；`--serial COM6` 同时抓串口日志）：
+
+```bash
+python host/ble_verify_rx.py --serial COM6 --log docs/logs/rx_receiver_ble_peripheral_20270101.txt
+```
+
+2027-01-01 20:51 实测：广播名 `HumanLamp-RX`，服务/特征齐全，MTU 256；收到 `PONG`、`STATUS up=13382ms connected=1 notify=56 frames=51 crcErr=0 ...` 与连续 `FRAME seq=147..153` 通知，同时 COM6 串口 JDY-29 接收链路照常（日志 `docs/logs/rx_receiver_ble_peripheral_20270101.txt`）。
+
 ## 4. 编译与烧录
 
 环境：`arduino-cli`、ESP32 Arduino core **4.0.0**，配置 `D:/Apps/Arduino15/arduino-cli.yaml`。
@@ -86,6 +109,7 @@ $env:TMP  = "C:/Users/123/.cache/arduino_tmp"
 
 本次编译结果（err 0，warnings 0，`--warnings all`）：
 - 当前构建：**Flash 633908 B（48%）**，**RAM 28832 B（8%）**；2027-01-01 19:35 已烧录 COM6，banner 确认 `HOLD=1000ms`（日志 `docs/logs/rx_receiver_onboard_1000ms_20270101.txt`）
+- BLE 外设版（2027-01-01 20:30，`--build-path C:/Users/123/.cache/arduino_build/rx_receiver_ble`）：**Flash 679932 B（51%）**，**RAM 29184 B（8%）**；已烧录 COM6 并通过 PC bleak 实测（见 3.1）。
 
 ### 4.2 烧录到 COM6（2027-01-01 已实测上传板载 RGB 构建成功）
 
