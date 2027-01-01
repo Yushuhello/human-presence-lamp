@@ -12,7 +12,7 @@ RTC 每日窗口调度，经 USART1 把 11 字节应用层帧写入 JDY-29（BLE
 |---|---|---|
 | `ld2410_parse.h/.c` | LD2410C 流式帧解析（`F4 F3 F2 F1 \| len(2B LE) \| data \| F8 F7 F6 F5`，普通模式 `0x02` 13B 负载；工程模式/非法负载/坏尾/假帧头重同步，语义与 `protocol.py:scan_ld2410c_frames` 一致） | 纯 C99，无 HAL |
 | `frame_encode.h/.c` | CRC8（poly 0x07, init 0x00, MSB first）与 11 字节帧编码/解包校验 | 纯 C99，无 HAL |
-| `tx_schedule.h/.c` | 窗口判断、5 Hz 周期、状态变化立即补发、State=0 心跳、8 s 雷达超时故障标志 | 纯 C99，无 HAL |
+| `tx_schedule.h/.c` | 窗口判断、10 Hz 周期、状态变化立即补发、State=0 心跳、8 s 雷达超时故障标志 | 纯 C99，无 HAL |
 | `main.c` | STM32Cube HAL 风格主程序骨架：时钟/GPIO/RTC/USART/中断/主循环/PA4 门控 | STM32F1 HAL |
 | `host_tests/` | 主机 C 测试、`gen_vectors.py`（从 `tools/protocol.py` 生成期望向量）、MSVC/gcc 脚本、arm 交叉编译检查脚本、`hal_stub/`（仅 main.c 语法检查用） | gcc/clang 或 MSVC cl、python、arm-none-eabi-gcc |
 
@@ -51,8 +51,8 @@ RTC 每日窗口调度，经 USART1 把 11 字节应用层帧写入 JDY-29（BLE
 
 调度规则（`tx_schedule.c`）：
 
-- 窗口内每 **200 ms（5 Hz）** 一帧；即使 `State=0` 也持续发送心跳帧（`Flags.bit0=1`）。
-- `State` 变化立即补发一帧（不必等 200 ms）；故障标志变化也立即补发。下一次周期从该次发送重新计时。
+- 窗口内每 **100 ms（10 Hz）** 一帧（2027-01-01 由 5 Hz 提速，匹配 LD2410C 约 10 Hz 原生上报）；即使 `State=0` 也持续发送心跳帧（`Flags.bit0=1`）。
+- `State` 变化立即补发一帧（不必等 100 ms）；故障标志变化也立即补发。下一次周期从该次发送重新计时。
 - **8 s** 无合法 LD2410C 帧 → `Flags.bit1=1`，`State=0`、距离/能量清零；收到新合法帧后清除故障并立即补发。
 - 进入窗口：立即发一帧 `State=0` 心跳；丢弃上一窗口旧数据并给雷达启动 8 s 宽限（期间 `Flags.bit1=0`）。
 - 窗口外：不发送，主循环丢弃 USART2 字节。LD2410C 配置命令未实现（只读取+解析默认普通模式上报，模块默认即为普通模式 10 Hz 上报）；Phase 1 雷达 5V 常接。
@@ -63,14 +63,15 @@ RTC 每日窗口调度，经 USART1 把 11 字节应用层帧写入 JDY-29（BLE
 - ✅ ST-Link 烧录成功、PC13 亮；RTC 默认 19:00–22:00 窗口，2027-01-01 10:45 SWD 读取时窗口开放。
 - ✅ 供电约束：STM32 板子 5V 引脚没有升压/限流，只直连 USB 5V；ST-Link 3.3V 供电时 5V 引脚仅约 2.x V（倒灌虚电），雷达与 JDY-29 都不启动。必须给板子接 **USB 5V 或外部 5V**，5V 同时供 LD2410C 与 JDY-29 载板 VCC，并共地。
 - ✅ 24 h 测试窗口（2027-01-01 12:08）：`TX_WINDOW_FULL_DAY=1` 构建并 ST-Link 烧录校验通过；主机测试 312 checks 0 failures；ESP32-S3 COM6 日志持续收到 FRAME（seq 77..90，flags=0x01，state=3）。
-- ✅ 雷达输入 + 全链路（2027-01-01 11:22）：SWD 曾验证 USART1 以 5 Hz 发送合法 11B 心跳帧；供电修复后 PC BLE（bleak）连接 JDY-29 的 FFE0/FFE1 Notify，5 s 收到 29 帧（seq 182..210 连续，CRC 失败 0），帧内 distance=127 cm、staticEnergy=4–5、state=0、flags=0x01 → LD2410C→USART2 解析→USART1→JDY-29→BLE Notify 全链路通过。注意一次 Notify 可能合并多帧或拆开单帧（首测见过 120 B/45 B），接收端必须按 `A5 5A` + 11 字节 + CRC8 流式重组。
+- ✅ **发送周期提速到 10 Hz（2027-01-01 16:57）**：`TX_PERIOD_MS` 200→100 ms；主机测试 312 checks 0 failures；构建 Flash 8228 B / RAM 2008 B；ST-Link 烧录校验通过；COM6 实测 5 s 52 帧（10.4 Hz），帧间隔中位数 100 ms（0/120 ms 抖动来自缓冲/串口合并）。
+- ✅ 雷达输入 + 全链路（2027-01-01 11:22，当时为 5 Hz）：SWD 曾验证 USART1 以 5 Hz 发送合法 11B 心跳帧；供电修复后 PC BLE（bleak）连接 JDY-29 的 FFE0/FFE1 Notify，5 s 收到 29 帧（seq 182..210 连续，CRC 失败 0），帧内 distance=127 cm、staticEnergy=4–5、state=0、flags=0x01 → LD2410C→USART2 解析→USART1→JDY-29→BLE Notify 全链路通过。注意一次 Notify 可能合并多帧或拆开单帧（首测见过 120 B/45 B），接收端必须按 `A5 5A` + 11 字节 + CRC8 流式重组。
 - ⚠️ 雷达前当时无运动目标（state=0，静止能量 4–9 为底噪/边界读数）；State≠0 的点亮联动需在 M4 实机 + 人晃动手时验证。
 - 日志：`docs/logs/stm32_swd_test_20270101.txt`、`docs/logs/ble_end_to_end_20270101.txt`。
 
 ## 主机测试
 
 `host_tests/gen_vectors.py` 调用 `tools/protocol.py` 生成 `protocol_vectors.h`（6 组 11B 帧向量 + 2 组 LD2410C 帧）。
-`test_core.c` 覆盖：CRC8 标准校验值、组帧/解包/坏帧拒绝/钳位、LD2410C 手册示例帧与实测风格帧、半帧/垃圾字节/坏尾/假帧头/工程帧/非法负载重同步、窗口边界、5 Hz 周期、状态变化立即补发、State=0 心跳、8 s 超时故障与恢复、窗口重入宽限、调度→组帧端到端对照。
+`test_core.c` 覆盖：CRC8 标准校验值、组帧/解包/坏帧拒绝/钳位、LD2410C 手册示例帧与实测风格帧、半帧/垃圾字节/坏尾/假帧头/工程帧/非法负载重同步、窗口边界、10 Hz 周期、状态变化立即补发、State=0 心跳、8 s 超时故障与恢复、窗口重入宽限、调度→组帧端到端对照。
 
 ```bash
 # 有 gcc/clang 时

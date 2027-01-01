@@ -6,7 +6,7 @@
 
 | 路径 | 说明 | 状态 |
 |---|---|---|
-| `tx_stm32/` | **M3 发射端固件（STM32F103C8T6）**：`ld2410_parse.c/h` 雷达 0x02 帧解析、`frame_encode.c/h` 11B 帧+CRC8、`tx_schedule.c/h` 19:00–22:00 窗口/5 Hz/状态变化补发/State=0 心跳/8 s 超时、`main.c` HAL 骨架；引脚 USART2 PA3←雷达TX/PA2→雷达RX、USART1 PA9→JDY RXD/PA10←JDY TXD、PC13 LED、PA4 门控（宏开关） | ✅ 离线验证：MSVC 主机测试 `312 checks, 0 failures`；`arm-none-eabi-gcc 14.2.1`（cortex-m3 -Wall -Wextra -Werror）核心模块+main.c(hal_stub) 编译检查通过；**STM32 未接线、未烧录真机**；✅ 已用 arm-none-eabi-gcc + STM32CubeF1 完整构建（Flash 8244 B/12.58%，RAM 2008 B/9.80%）并经 ST-Link 烧录校验（2027-01-01 09:53），待接雷达/JDY 联调 |
+| `tx_stm32/` | **M3 发射端固件（STM32F103C8T6）**：`ld2410_parse.c/h` 雷达 0x02 帧解析、`frame_encode.c/h` 11B 帧+CRC8、`tx_schedule.c/h` 19:00–22:00 窗口/10 Hz/状态变化补发/State=0 心跳/8 s 超时、`main.c` HAL 骨架；引脚 USART2 PA3←雷达TX/PA2→雷达RX、USART1 PA9→JDY RXD/PA10←JDY TXD、PC13 LED、PA4 门控（宏开关） | ✅ 离线验证：MSVC 主机测试 `312 checks, 0 failures`；`arm-none-eabi-gcc 14.2.1`（cortex-m3 -Wall -Wextra -Werror）核心模块+main.c(hal_stub) 编译检查通过；**STM32 未接线、未烧录真机**；✅ 已用 arm-none-eabi-gcc + STM32CubeF1 完整构建（Flash 8244 B/12.58%，RAM 2008 B/9.80%）并经 ST-Link 烧录校验（2027-01-01 09:53），待接雷达/JDY 联调 |
 | `rx_esp32s3/rx_receiver/` | **M4 正式接收端固件**：`rx_receiver.ino` + `rx_protocol.h` + README；BLE Central 连 JDY-29（按地址/名称，服务 FFE0/特征 FFE1 Notify）；A5 5A 11B 帧同步/CRC8/Type/State 校验；GPIO4 LED（State≠0 亮+保持 5 s；2 s 无合法帧失联 2 Hz 闪）；断线重连 | ✅ 离线验证：`arduino-cli compile` **err 0 / warnings 0**（Flash 633788 B 48%，RAM 28832 B 8%）；Python 仿真 200 组随机字节流与协议解析一致；审查后修复 2 项 P1（LED `holding` 标志、RTC/BKP 时序）；重新编译 err 0/warnings 0；**未烧录 COM6 真机验证** |
 | `rx_esp32s3/ble_scan/ble_scan.ino` | BLE 主动扫描：打印地址/名称/RSSI/广播类型/原始载荷/厂商数据/服务 UUID/服务数据 | ✅ 已烧录验证（COM6，约 12 s）：扫到 `JDY-29`（ADDR `29:01:01:00:03:2f`，RSSI -59 dBm），广播含 Flags 0x06 + Service UUID FFE0 + MFG 0x0190 数据 `88 A0 29 01 01 00 03 2F` + Local Name `JDY-29`，**无自定义应用数据**；日志 `docs/logs/ble_scan_20261231.txt` |
 | `rx_esp32s3/ble_gatt_test/ble_gatt_test.ino` | BLE Central / GATT 测试：AT ping（UART1 9600）→ 扫描并连接 `JDY-29` → 枚举服务/特征 → 订阅 FFE1 Notify → 验证 UART1(GPIO17/18) ↔ BLE Notify/Write 透传 11 字节帧 | ✅ 已烧录验证（COM6）：连接 `29:01:01:00:03:2f`（RSSI -39 dBm），枚举 4 服务：`1800` GAP、**`FFE0`（FFE1 handle 0x000C + FFE2 handle 0x000F，均 read=0 write=1 writeNR=1 notify=1）**、`f000ffc0-...`（疑似 OTA）、`f0290001-...`；UART1→Notify 4 条逐字节一致（3×11B + 22B ASCII），GATT Write FFE1（withResponse=1）→OK→UART1 收到一致 11B，notify_total=5；日志 `docs/logs/ble_gatt_test_20261231.txt` |
@@ -45,7 +45,7 @@ firmware/
 ├── tx_stm32/                  # M3 发射端：STM32F103C8T6 + LD2410C + JDY-29
 │   ├── ld2410_parse.c/h       # 雷达帧解析（F4F3F2F1...F8F7F6F5，仅类型 0x02）
 │   ├── frame_encode.c/h       # 11 字节无线帧 + CRC8（与 tools/protocol.py 一致）
-│   ├── tx_schedule.c/h        # 每日 3h 窗口 / 5Hz / 状态变化补发 / 心跳 / 超时
+│   ├── tx_schedule.c/h        # 每日 3h 窗口 / 10Hz / 状态变化补发 / 心跳 / 超时
 │   ├── main.c                 # STM32Cube HAL 风格骨架
 │   └── host_tests/            # MSVC/gcc 主机测试、arm 交叉编译检查脚本
 └── rx_esp32s3/                # 接收端 ESP32-S3

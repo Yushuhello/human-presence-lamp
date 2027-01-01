@@ -327,17 +327,17 @@ static void test_scheduler_basic(void)
     CHECK_EQ(r.static_energy, 0u);
     CHECK_EQ(r.flags, FLAG_IN_WINDOW);
 
-    /* 5 Hz（200 ms）周期；不足 200 ms 不发 */
-    CHECK(tx_scheduler_tick(&s, 10499u, 1, &r) == 0);
+    /* 10 Hz（100 ms）周期；不足 100 ms 不发 */
+    CHECK(tx_scheduler_tick(&s, 10399u, 1, &r) == 0);
     CHECK(tx_scheduler_tick(&s, 10500u, 1, &r) == 1);
     CHECK_EQ(r.seq, 1u);
     CHECK_EQ(r.state, 0u);
     CHECK_EQ(r.flags, FLAG_IN_WINDOW);
-    CHECK(tx_scheduler_tick(&s, 10699u, 1, &r) == 0);
+    CHECK(tx_scheduler_tick(&s, 10599u, 1, &r) == 0);
     CHECK(tx_scheduler_tick(&s, 10700u, 1, &r) == 1);
     CHECK_EQ(r.seq, 2u);
 
-    /* 收到雷达帧：状态 0 -> 3，立即补发（不必等 200 ms） */
+    /* 收到雷达帧：状态 0 -> 3，立即补发（不必等 100 ms） */
     feed_ld(&s, 3u, 73u, 100u, 63u, 100u, 42u, 10800u);
     CHECK(tx_scheduler_tick(&s, 10800u, 1, &r) == 1);
     CHECK_EQ(r.seq, 3u);
@@ -346,9 +346,9 @@ static void test_scheduler_basic(void)
     CHECK_EQ(r.moving_energy, 100u);
     CHECK_EQ(r.static_energy, 100u);
     CHECK_EQ(r.flags, FLAG_IN_WINDOW);
-    /* 状态未变且不足 200 ms 不发 */
+    /* 状态未变且不足 100 ms 不发 */
     CHECK(tx_scheduler_tick(&s, 10801u, 1, &r) == 0);
-    CHECK(tx_scheduler_tick(&s, 10999u, 1, &r) == 0);
+    CHECK(tx_scheduler_tick(&s, 10899u, 1, &r) == 0);
     CHECK(tx_scheduler_tick(&s, 11000u, 1, &r) == 1);
     CHECK_EQ(r.seq, 4u);
     CHECK_EQ(r.state, 3u);
@@ -362,13 +362,13 @@ static void test_scheduler_basic(void)
     CHECK_EQ(r.moving_energy, 80u);
     CHECK_EQ(r.static_energy, 0u);
 
-    /* 状态 1 -> 0 立即补发，随后 State=0 心跳继续 5 Hz */
+    /* 状态 1 -> 0 立即补发，随后 State=0 心跳继续 10 Hz */
     feed_ld(&s, 0u, 0u, 0u, 0u, 0u, 0u, 11100u);
     CHECK(tx_scheduler_tick(&s, 11100u, 1, &r) == 1);
     CHECK_EQ(r.seq, 6u);
     CHECK_EQ(r.state, 0u);
     CHECK_EQ(r.flags, FLAG_IN_WINDOW);
-    CHECK(tx_scheduler_tick(&s, 11299u, 1, &r) == 0);
+    CHECK(tx_scheduler_tick(&s, 11199u, 1, &r) == 0);
     CHECK(tx_scheduler_tick(&s, 11300u, 1, &r) == 1);
     CHECK_EQ(r.seq, 7u);
     CHECK_EQ(r.state, 0u);
@@ -407,7 +407,7 @@ static void test_scheduler_timeout_and_reentry(void)
     CHECK_EQ(r.seq, 4u);
     CHECK_EQ(r.state, 3u);
     CHECK_EQ(r.flags, FLAG_IN_WINDOW);
-    CHECK(tx_scheduler_tick(&s, 28999u, 1, &r) == 0);
+    CHECK(tx_scheduler_tick(&s, 28899u, 1, &r) == 0);
     CHECK(tx_scheduler_tick(&s, 29000u, 1, &r) == 1);
     CHECK_EQ(r.seq, 5u);
     CHECK_EQ(r.state, 3u);

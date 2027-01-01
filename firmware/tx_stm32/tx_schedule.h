@@ -1,5 +1,5 @@
 /* 发射端窗口调度：RTC 每日 19:00–22:00（默认；TX_WINDOW_FULL_DAY=1 时 24 h 测试窗口）
- * + 窗口内 5 Hz 周期上报 +
+ * + 窗口内 10 Hz 周期上报 +
  * 状态变化立即补发 + State=0 心跳 + 雷达 8s 无有效数据故障标志。
  *
  * 纯 C、无硬件依赖、时间由调用方传入（ms），便于主机测试与主循环复用。
@@ -32,7 +32,7 @@
 #define TX_WINDOW_END_MINUTE 0u
 #endif
 
-#define TX_PERIOD_MS 200u           /* 5 Hz */
+#define TX_PERIOD_MS 100u           /* 10 Hz（匹配 LD2410C 约 10Hz 原生上报；原 5 Hz） */
 #define TX_SENSOR_TIMEOUT_MS 8000u  /* 8 s 无有效 LD2410C 帧 -> SENSOR_FAULT */
 
 typedef struct {
